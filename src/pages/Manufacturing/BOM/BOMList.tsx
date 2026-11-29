@@ -118,28 +118,11 @@ const BOMList: React.FC = () => {
     }
   };
 
-  // Handle Duplicate
-  const handleDuplicate = async (bom: BomHeader) => {
-    try {
-      const nextNum = await bomService.getNextBomNumber();
-      const duplicated = {
-        ...bom,
-        id: undefined,
-        bom_number: nextNum,
-        finished_product_name: `${bom.finished_product_name} (Copy)`,
-        status: 'Draft' as const,
-        created_at: new Date().toISOString()
-      };
-      await bomService.save(duplicated);
-      toast.success(
-        isRTL
-          ? `نسخہ نقل کر لیا گیا (${nextNum})`
-          : `BOM duplicated successfully as ${nextNum}`
-      );
-      loadData();
-    } catch {
-      toast.error(isRTL ? 'نقل کرنے میں ناکامی' : 'Failed to duplicate BOM');
-    }
+  // Handle Duplicate: open Create BOM pre-filled with copied details and next BOM number
+  const handleDuplicate = (bom: BomHeader) => {
+    navigate('/Manufacturing/add', {
+      state: { duplicateFrom: bom }
+    });
   };
 
   return (

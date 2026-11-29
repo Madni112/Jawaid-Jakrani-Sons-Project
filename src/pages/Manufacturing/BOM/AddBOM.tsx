@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useLanguage } from '../../../Context/LanguageContext';
 import { supabase } from '../../../Context/supabaseClient';
 import { bomService } from '../../../service/bomService';
@@ -23,8 +23,10 @@ import BOMStepperControls from './components/BOMStepperControls';
 const AddBOM: React.FC = () => {
   const { isRTL } = useLanguage();
   const navigate = useNavigate();
+  const location = useLocation();
   const { id } = useParams<{ id?: string }>();
   const isEditMode = Boolean(id);
+  const appliedDuplicateRef = useRef(false);
 
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -204,6 +206,43 @@ const AddBOM: React.FC = () => {
       } else {
         const nextNum = await bomService.getNextBomNumber();
         setBomNumber(nextNum);
+
+        const dup = (location.state as any)?.duplicateFrom as BomHeader | undefined;
+        if (dup && !appliedDuplicateRef.current) {
+          appliedDuplicateRef.current = true;
+          setFinishedProductName(dup.finished_product_name || '');
+          setFinishedProductCode(dup.finished_product_code || '');
+          setFinishedProductId(dup.finished_product_id || '');
+          setCategory(dup.category || '');
+          setBatchQuantity(dup.batch_quantity || 1);
+          setUom(dup.uom || 'PCS');
+          setStatus(dup.status === 'Trial' || dup.status === 'Draft' ? 'Trial' : 'Active');
+          setLaborCost(dup.labor_cost || 0);
+          setOverheadCost(dup.overhead_cost || 0);
+          setPackagingCost(dup.packaging_cost || 0);
+          setTargetSellingPrice(dup.target_selling_price || 0);
+          setNotes(dup.notes || '');
+          if (Array.isArray(dup.items) && dup.items.length > 0) {
+            setItems(
+              dup.items.map((it, idx) => ({
+                ...it,
+                id: `dup-item-${Date.now()}-${idx}`,
+              }))
+            );
+          }
+        }
+
+        if (dup && catalogProducts.length > 0) {
+          const prod = catalogProducts.find(
+            p =>
+              String(p.id) === String(dup.finished_product_id) ||
+              p.product_name?.toLowerCase() === (dup.finished_product_name || '').toLowerCase()
+          );
+          if (prod) {
+            if (prod.sub_sub_category) setSubSubCategory(prev => prev || prod.sub_sub_category);
+            if (prod.sub_category) setSubCategory(prev => prev || prod.sub_category);
+          }
+        }
       }
     };
     init();
