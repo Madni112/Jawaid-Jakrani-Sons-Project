@@ -535,8 +535,10 @@ const BOMList: React.FC = () => {
 
               {/* Raw Materials Breakdown Table */}
               <div>
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">
-                  {isRTL ? 'اجزائے ترکیبی / خام مال کی تفصیل' : 'Raw Materials Composition'}
+                <h4 className="text-xs font-semibold tracking-wider text-gray-500 dark:text-gray-400 mb-2">
+                  {isRTL
+                    ? `1 ${selectedBomForView.finished_product_name} کے لیے خام مال`
+                    : `Materials for 1 ${selectedBomForView.finished_product_name}`}
                 </h4>
                 <div className="overflow-x-auto rounded-lg border border-stroke dark:border-strokedark">
                   <table className="w-full text-xs">
@@ -545,7 +547,11 @@ const BOMList: React.FC = () => {
                         <th className={`p-2.5 ${isRTL ? 'text-right' : 'text-left'}`}>
                           {isRTL ? 'خام مال' : 'Raw Material Item'}
                         </th>
-                        <th className="p-2.5 text-center">{isRTL ? 'مقدار (UOM)' : 'Quantity (UOM)'}</th>
+                        <th className="p-2.5 text-center">
+                          {isRTL
+                            ? `مقدار (فی 1 ${selectedBomForView.uom || 'PCS'})`
+                            : `Qty / 1 ${selectedBomForView.uom || 'PCS'}`}
+                        </th>
                         <th className="p-2.5 text-center">{isRTL ? 'فی یونٹ ریٹ' : 'Unit Cost'}</th>
                         <th className="p-2.5 text-center">{isRTL ? 'ضیاع' : 'Waste %'}</th>
                         <th className={`p-2.5 ${isRTL ? 'text-left' : 'text-right'}`}>
