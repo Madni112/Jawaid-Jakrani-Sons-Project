@@ -1081,7 +1081,7 @@ const ReportDashboard: React.FC = () => {
                 Reports Directory
               </h1>
               <span style={{ backgroundColor: `${accentColor}15`, borderColor: `${accentColor}35`, color: safeAccentText }} className="font-bold px-2 py-0.5 rounded-md text-[11px] border">
-                {activeReportsList.length} Available
+                {!configLoaded ? 'Loading...' : `${activeReportsList.length} Available`}
               </span>
             </div>
             <p className="text-slate-500 dark:text-slate-400 text-xs mt-0.5">
@@ -1221,6 +1221,44 @@ const ReportDashboard: React.FC = () => {
         </div>
       )}
 
+      {!configLoaded ? (
+        <div className="space-y-4 animate-pulse">
+          {/* Skeleton Category Tabs */}
+          <div className="flex items-center gap-2 overflow-hidden pb-1">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <div key={i} className="h-9 w-32 rounded-xl bg-slate-200 dark:bg-slate-800 shrink-0" />
+            ))}
+          </div>
+          {/* Skeleton 3-Column Report Category Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {[1, 2, 3].map((col) => (
+              <div
+                key={col}
+                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3"
+              >
+                <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-lg bg-slate-200 dark:bg-slate-800" />
+                    <div className="space-y-1.5">
+                      <div className="h-3.5 w-28 rounded bg-slate-200 dark:bg-slate-800" />
+                      <div className="h-2.5 w-40 rounded bg-slate-100 dark:bg-slate-800/70" />
+                    </div>
+                  </div>
+                  <div className="h-5 w-7 rounded bg-slate-200 dark:bg-slate-800" />
+                </div>
+                {[1, 2, 3].map((row) => (
+                  <div key={row} className="p-3 rounded-xl border border-slate-100 dark:border-slate-800 space-y-2">
+                    <div className="h-3.5 w-44 rounded bg-slate-200 dark:bg-slate-800" />
+                    <div className="h-2.5 w-full rounded bg-slate-100 dark:bg-slate-800/70" />
+                    <div className="h-2.5 w-2/3 rounded bg-slate-100 dark:bg-slate-800/70" />
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <>
       {/* ── CATEGORY FILTER TABS ── */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
         <button
@@ -1743,6 +1781,8 @@ const ReportDashboard: React.FC = () => {
             Clear Search
           </button>
         </div>
+      )}
+        </>
       )}
 
       {/* ── RECENT BATCH EXPORTS FOOTER ── */}
