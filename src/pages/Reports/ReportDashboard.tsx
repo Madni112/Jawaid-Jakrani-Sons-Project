@@ -702,10 +702,22 @@ const ReportDashboard: React.FC = () => {
     }
   });
 
+  const [configLoaded, setConfigLoaded] = useState<boolean>(() => Boolean(systemConfig));
+
   useEffect(() => {
-    fetchSystemMasterConfig().then(setSystemConfig);
+    fetchSystemMasterConfig()
+      .then((cfg) => {
+        setSystemConfig(cfg);
+        setConfigLoaded(true);
+      })
+      .catch(() => {
+        setConfigLoaded(true);
+      });
     const onSync = (e: any) => {
-      if (e.detail) setSystemConfig(e.detail);
+      if (e.detail) {
+        setSystemConfig(e.detail);
+        setConfigLoaded(true);
+      }
     };
     window.addEventListener('erp_system_permissions_updated', onSync);
     return () => window.removeEventListener('erp_system_permissions_updated', onSync);
@@ -716,8 +728,9 @@ const ReportDashboard: React.FC = () => {
   }, [systemConfig?.hidden_reports]);
 
   const activeReportsList = useMemo(() => {
+    if (!configLoaded) return [];
     return reportsList.filter((r) => !hiddenIds.includes(r.id));
-  }, [reportsList, hiddenIds]);
+  }, [reportsList, hiddenIds, configLoaded]);
 
   useEffect(() => {
     const onThemeChange = () => setAccentColor(getSavedAccentColor());
@@ -766,18 +779,20 @@ const ReportDashboard: React.FC = () => {
   };
 
   const pinnedReports = useMemo(() => {
+    if (!configLoaded) return [];
     return pinnedIds
       .filter((id) => !hiddenIds.includes(id))
       .map((id) => COMBINED_ALL_REPORTS.find((r) => r.id === id))
       .filter((r): r is ReportItem => Boolean(r));
-  }, [pinnedIds, hiddenIds]);
+  }, [pinnedIds, hiddenIds, configLoaded]);
 
   const recentReports = useMemo(() => {
+    if (!configLoaded) return [];
     return recentIds
       .filter((id) => !hiddenIds.includes(id))
       .map((id) => COMBINED_ALL_REPORTS.find((r) => r.id === id))
       .filter((r): r is ReportItem => Boolean(r));
-  }, [recentIds, hiddenIds]);
+  }, [recentIds, hiddenIds, configLoaded]);
 
   // Auto-scroll window when dragging near top or bottom screen edges
   useEffect(() => {
