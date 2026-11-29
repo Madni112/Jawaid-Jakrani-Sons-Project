@@ -18,6 +18,7 @@ export interface ProductionOrderMaterial {
   loose_ratio?: number;
   loose_quantity?: number;
   wastage_percentage?: number;
+  source_warehouse?: string;
   notes?: string;
 }
 
@@ -424,6 +425,122 @@ export const productionOrderService = {
     return fullOrder;
   },
 
+  // Delete Production Order (reversing inventory impact if Completed)
+  async delete(id: string): Promise<void> {
+    const order = await this.getById(id);
+    if (!order) {
+      throw new Error('Work order not found');
+    }
+
+    if (order.status === 'Completed') {
+      const fgName = (order.finished_product_name || '').trim();
+      const targetWh = (order.destination_warehouse || 'Main Warehouse').trim();
+      const producedQty = Number(order.completed_quantity || order.target_quantity || 0);
+
+      const wf = await fetchWorkflowSettings().catch(() => null);
+      const allowNegative = wf?.allow_negative_stock !== false;
+
+      // 1. Inspect if a 2-step Manufacturing Inward Challan (GRN) was created
+      const mfgGrnNo = `MFG-${order.order_number}`;
+      const { data: grnRows } = await supabase
+        .from('grn_receipts')
+        .select('id, status')
+        .or(`grn_no.eq.${mfgGrnNo},grn_number.eq.${mfgGrnNo}`);
+
+      const hasGrn = Boolean(grnRows && grnRows.length > 0);
+      const grnReversals: Array<{ grnId: any; productName: string; warehouseName: string; qty: number }> = [];
+
+      if (hasGrn) {
+        for (const g of grnRows!) {
+          const { data: gItems } = await supabase
+            .from('grn_items')
+            .select('product_name, warehouse_name, accepted_qty')
+            .eq('grn_id', g.id);
+
+          for (const gi of gItems || []) {
+            const acc = Number(gi.accepted_qty || 0);
+            if (acc > 0 && gi.product_name) {
+              grnReversals.push({
+                grnId: g.id,
+                productName: gi.product_name.trim(),
+                warehouseName: (gi.warehouse_name || targetWh).trim(),
+                qty: acc,
+              });
+            }
+          }
+        }
+      }
+
+      // 2. Validate negative stock rule BEFORE reversing anything
+      if (!allowNegative) {
+        const itemsToCheck = hasGrn
+          ? grnReversals.map(r => ({ productName: r.productName, warehouseName: r.warehouseName, qty: r.qty }))
+          : (fgName && producedQty > 0
+              ? [{ productName: fgName, warehouseName: targetWh, qty: producedQty }]
+              : []);
+
+        for (const item of itemsToCheck) {
+          const { data: bal } = await supabase
+            .from('stock_balances')
+            .select('quantity')
+            .ilike('product_name', item.productName)
+            .ilike('warehouse_name', item.warehouseName)
+            .maybeSingle();
+
+          const currentAvail = Number(bal?.quantity || 0);
+          if (currentAvail + 1e-10 < item.qty) {
+            throw new Error(
+              `Cannot delete ${order.order_number}: reversing ${Number(item.qty.toFixed(4))} ${order.uom || 'PCS'} of "${item.productName}" in "${item.warehouseName}" would make stock negative (Available: ${Number(currentAvail.toFixed(4))}). Enable "Allow Negative Stock" in Settings to proceed.`
+            );
+          }
+        }
+      }
+
+      // 3. Delete any linked MFG GRN & stock_movements first
+      if (hasGrn) {
+        for (const g of grnRows!) {
+          await supabase.from('grn_items').delete().eq('grn_id', g.id);
+          await supabase.from('grn_receipts').delete().eq('id', g.id);
+        }
+      }
+
+      try {
+        await supabase
+          .from('stock_movements')
+          .delete()
+          .eq('reference_no', order.order_number);
+      } catch {
+        // ignore if stock_movements table is unavailable
+      }
+    }
+
+    // 4. Delete the Work Order row BEFORE updating stock_balances
+    const { error } = await supabase
+      .from('production_orders')
+      .delete()
+      .eq('id', order.id);
+
+    if (error) {
+      throw new Error(`Failed to delete production order: ${error.message}`);
+    }
+
+    // 5. Rebuild stock_balances from the true ledger for all affected products
+    if (order.status === 'Completed') {
+      const affectedProducts = new Set<string>();
+      if (order.finished_product_name?.trim()) affectedProducts.add(order.finished_product_name.trim());
+      for (const mat of order.materials || []) {
+        if (mat.item_name?.trim()) affectedProducts.add(mat.item_name.trim());
+      }
+      for (const pName of affectedProducts) {
+        try {
+          await supabase.rpc('rebuild_stock_balance', { p_product: pName });
+        } catch {
+          // ignore if RPC is unavailable
+        }
+      }
+    }
+  },
+
   // Transition Order Status (e.g. Start Production, Complete with QC)
   async updateStatus(
     id: string,
@@ -560,11 +677,11 @@ export const productionOrderService = {
         })
         .catch(() => {});
 
-      // 3. Deduct raw materials from source warehouse
+      // 3. Deduct raw materials from each item's source warehouse (fallback to order.source_warehouse)
       for (const mat of order.materials) {
         const matQty = Number(mat.consumed_qty || mat.required_qty || 0);
         if (matQty > 0) {
-          const srcWh = (order.source_warehouse || 'Raw Material Yard').trim();
+          const srcWh = ((mat as any).source_warehouse || order.source_warehouse || 'Raw Material Yard').trim();
           const { data: currentMatStock } = await supabase
             .from('stock_balances')
             .select('*')

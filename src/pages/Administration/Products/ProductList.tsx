@@ -126,7 +126,8 @@ const ProductList: React.FC = () => {
     }
     setSelectedStockBreakdown({ ...enrichedProduct, _loading: true });
     try {
-      const detail = await getDetailedBreakdown(product.product_name, product.item_sr_no);
+      const productCode = product.item_sr_no || (product.id ? `SKU-${product.id}` : '');
+      const detail = await getDetailedBreakdown(product.product_name, productCode);
       setSelectedStockBreakdown({
         ...enrichedProduct,
         breakdown: detail.breakdown,

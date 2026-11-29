@@ -17,7 +17,11 @@ import {
 import { supabase } from '../../../Context/supabaseClient';
 import { bomService, BomHeader } from '../../../service/bomService';
 import { decomposeStockIntoChain } from '../../../utils/looseUomHelpers';
-import { fetchStockDataset, getWarehouseAvailableStock } from '../../../utils/stockCalculator';
+import {
+  fetchStockDataset,
+  getWarehouseAvailableStock,
+  getTotalAvailableStockSync
+} from '../../../utils/stockCalculator';
 import { fetchWorkflowSettings } from '../../../service/workflowSettingsService';
 import {
   productionOrderService,
@@ -54,6 +58,7 @@ const AddProductionOrder: React.FC = () => {
   );
   const [targetQuantity, setTargetQuantity] = useState<number>(1000);
   const [sourceWarehouse, setSourceWarehouse] = useState<string>('');
+  const [materialWarehouses, setMaterialWarehouses] = useState<Record<string, string>>({});
   const [destinationWarehouse, setDestinationWarehouse] = useState<string>('');
   const [plannedStartDate, setPlannedStartDate] = useState<string>(new Date().toISOString().split('T')[0]);
   const [plannedCompletionDate, setPlannedCompletionDate] = useState<string>(
@@ -108,6 +113,12 @@ const AddProductionOrder: React.FC = () => {
             setTargetQuantity(existing.target_quantity);
             setSourceWarehouse(existing.source_warehouse);
             setDestinationWarehouse(existing.destination_warehouse);
+            const loadedWhMap: Record<string, string> = {};
+            (existing.materials || []).forEach((m: any, idx: number) => {
+              const key = String(m.item_code || m.item_name || idx);
+              if (m.source_warehouse) loadedWhMap[key] = m.source_warehouse;
+            });
+            setMaterialWarehouses(loadedWhMap);
             setPlannedStartDate(existing.planned_start_date);
             setPlannedCompletionDate(existing.planned_completion_date);
             setPriority(existing.priority);
@@ -160,6 +171,7 @@ const AddProductionOrder: React.FC = () => {
       const unitCost = Number(item.unit_cost || 0);
       const perUnitCost = Number(item.total_cost || 0) > 0 ? Number(item.total_cost) : Number(item.quantity || 0) * unitCost;
       const totalCost = Number((perUnitCost * qtyScale).toFixed(2));
+      const matKey = String(item.item_code || item.item_name || idx);
 
       return {
         id: `mat-${idx}-${item.id || item.item_code}`,
@@ -178,10 +190,11 @@ const AddProductionOrder: React.FC = () => {
         multi_loose_units: item.multi_loose_units,
         loose_quantity: item.allow_loose && item.loose_ratio ? Math.round(scaledReq * item.loose_ratio) : undefined,
         wastage_percentage: item.wastage_percentage,
+        source_warehouse: materialWarehouses[matKey] || undefined,
         notes: item.notes
       };
     });
-  }, [selectedBom, targetQuantity]);
+  }, [selectedBom, targetQuantity, materialWarehouses]);
 
   // Financial Cost Breakdown
   const financialTotals = useMemo(() => {
@@ -200,15 +213,19 @@ const AddProductionOrder: React.FC = () => {
     };
   }, [scaledMaterials, selectedBom, scalingFactor, targetQuantity]);
 
-  // Check per-material availability in the selected sourceWarehouse
+  // Check per-material availability in the row's selected warehouse (or across all locations if unselected)
   const materialAvailability = useMemo(() => {
-    return scaledMaterials.map(mat => {
-      const availQty =
-        sourceWarehouse && stockDataset
-          ? getWarehouseAvailableStock(mat.item_name, sourceWarehouse, stockDataset, mat.item_code)
-          : 0;
+    return scaledMaterials.map((mat, idx) => {
+      const matKey = String(mat.item_code || mat.item_name || idx);
+      const selectedWh = materialWarehouses[matKey] || '';
+      const availQty = stockDataset
+        ? (selectedWh
+            ? getWarehouseAvailableStock(mat.item_name, selectedWh, stockDataset, mat.item_code)
+            : getTotalAvailableStockSync(mat.item_name, stockDataset, mat.item_code))
+        : 0;
       const hasLooseInfo = Boolean(
         mat.allow_loose ||
+        (mat.loose_uom && Number(mat.loose_ratio || 0) > 1) ||
         (Array.isArray((mat as any).multi_loose_units) && (mat as any).multi_loose_units.length > 0)
       );
       const prodMeta = {
@@ -224,9 +241,9 @@ const AddProductionOrder: React.FC = () => {
         ? decomposeStockIntoChain(availQty, mat.uom, prodMeta).formattedText
         : `${Number(availQty.toFixed(4)).toLocaleString()} ${mat.uom}`;
       const isShort = availQty + 1e-10 < mat.required_qty;
-      return { availQty, requiredText, availableText, isShort };
+      return { availQty, requiredText, availableText, isShort, selectedWh };
     });
-  }, [scaledMaterials, sourceWarehouse, stockDataset]);
+  }, [scaledMaterials, materialWarehouses, stockDataset]);
 
   // Handle Saving / Starting
   const handleSubmit = async (targetStatus?: 'Draft' | 'Planned' | 'In Progress', bypassStockCheck = false) => {
@@ -523,7 +540,7 @@ const AddProductionOrder: React.FC = () => {
                   <tr className="border-b border-stroke dark:border-strokedark font-black text-[10px] uppercase text-gray-500 bg-gray-50 dark:bg-meta-4/20">
                     <th className="py-2.5 px-3">Type</th>
                     <th className="py-2.5 px-3">Item Name</th>
-                    <th className="py-2.5 px-3 text-right">Available ({sourceWarehouse || 'WH'})</th>
+                    <th className="py-2.5 px-3">Source Warehouse</th>
                     <th className="py-2.5 px-3 text-right">Required Qty</th>
                     <th className="py-2.5 px-3 text-center">UOM</th>
                     <th className="py-2.5 px-3 text-right">Unit Rate</th>
@@ -551,21 +568,51 @@ const AddProductionOrder: React.FC = () => {
                           {mat.item_name}
                           {mat.item_code && <span className="block text-[10px] text-gray-400 font-normal">{mat.item_code}</span>}
                         </td>
-                        <td className="py-3 px-3 text-right font-mono">
-                          <span
-                            className={`font-bold block ${
-                              availInfo?.isShort
-                                ? 'text-rose-600 dark:text-rose-400'
-                                : 'text-emerald-600 dark:text-emerald-400'
-                            }`}
-                          >
-                            {availInfo?.availableText || `0 ${mat.uom}`}
-                          </span>
-                          {availInfo?.isShort && (
-                            <span className="text-[10px] text-rose-500 font-sans font-bold">
-                              Shortage
-                            </span>
-                          )}
+                        <td className="py-3 px-3 min-w-[190px]">
+                          {(() => {
+                            const matKey = String(mat.item_code || mat.item_name || idx);
+                            const selectedWh = materialWarehouses[matKey] || '';
+                            return (
+                              <div className="space-y-1">
+                                <select
+                                  value={selectedWh}
+                                  onChange={e =>
+                                    setMaterialWarehouses(prev => ({
+                                      ...prev,
+                                      [matKey]: e.target.value,
+                                    }))
+                                  }
+                                  className="w-full text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-stroke dark:border-strokedark bg-white dark:bg-boxdark text-black dark:text-white focus:border-emerald-500 focus:outline-hidden cursor-pointer"
+                                >
+                                  <option value="">All Locations</option>
+                                  {locations.map(loc => (
+                                    <option key={loc} value={loc}>
+                                      {loc}
+                                    </option>
+                                  ))}
+                                </select>
+                                <div className="flex items-center justify-between gap-2 text-[11px] font-mono px-0.5">
+                                  <span className="text-[10px] font-sans text-gray-500 dark:text-gray-400">
+                                    {selectedWh ? 'Available:' : 'All Locations:'}
+                                  </span>
+                                  <span
+                                    className={`font-bold ${
+                                      availInfo?.isShort
+                                        ? 'text-rose-600 dark:text-rose-400'
+                                        : 'text-emerald-600 dark:text-emerald-400'
+                                    }`}
+                                  >
+                                    {availInfo?.availableText || `0 ${mat.uom}`}
+                                  </span>
+                                </div>
+                                {availInfo?.isShort && (
+                                  <span className="block text-[10px] text-rose-500 font-sans font-bold px-0.5">
+                                    Shortage
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          })()}
                         </td>
                         <td className="py-3 px-3 text-right font-mono">
                           {(() => {

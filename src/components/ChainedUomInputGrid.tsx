@@ -89,21 +89,29 @@ export const ChainedUomInputGrid: React.FC<ChainedUomInputGridProps> = ({
     { id: 'row-0', uom: allLevels[0]?.uom || 'PCS' }
   ]);
 
-  // When primaryUom, primaryRate or tiers change (e.g. user selects a different product), reset active rows
+  // When primaryUom, primaryRate or tiers change (e.g. user selects a different product or remounts), sync active rows
   useEffect(() => {
     const baseUom = allLevels[0]?.uom || 'PCS';
-    const initial: ActiveRow[] = [{ id: 'row-0', uom: baseUom }];
-    const seenUoms = new Set<string>([baseUom]);
+    const positiveEntries =
+      tierQuantities && typeof tierQuantities === 'object'
+        ? Object.keys(tierQuantities).filter(k => Number(tierQuantities[k]) > 0)
+        : [];
 
-    if (tierQuantities && typeof tierQuantities === 'object') {
-      Object.keys(tierQuantities).forEach((k, idx) => {
+    const initial: ActiveRow[] = [];
+    const seenUoms = new Set<string>();
+
+    if (positiveEntries.length > 0) {
+      positiveEntries.forEach((k, idx) => {
         const uUpper = k.toUpperCase();
-        if (!seenUoms.has(uUpper) && Number(tierQuantities[k]) > 0) {
+        if (!seenUoms.has(uUpper)) {
           seenUoms.add(uUpper);
-          initial.push({ id: `row-init-${idx + 1}`, uom: uUpper });
+          initial.push({ id: `row-init-${idx}`, uom: uUpper });
         }
       });
+    } else {
+      initial.push({ id: 'row-0', uom: baseUom });
     }
+
     initial.sort((a, b) => {
       const idxA = allLevels.findIndex(l => l.uom === a.uom);
       const idxB = allLevels.findIndex(l => l.uom === b.uom);
@@ -397,8 +405,8 @@ export const ChainedUomInputGrid: React.FC<ChainedUomInputGridProps> = ({
                   </div>
                 </div>
 
-                {/* Remove button for sub-tiers */}
-                {rIdx > 0 && !disabled && (
+                {/* Remove button whenever more than 1 UOM tier is active */}
+                {activeRows.length > 1 && !disabled && (
                   <button
                     type="button"
                     onClick={() => handleRemoveRow(rIdx)}

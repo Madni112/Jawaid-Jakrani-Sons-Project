@@ -384,7 +384,7 @@ function buildBreakdown(
         const q = Number(m.consumed_qty || m.required_qty || 0);
         if (q > 0) {
           totalManufacturedOut += q;
-          getWh(po.source_warehouse || 'Global / Unassigned').manufacturedOut += q;
+          getWh(m.source_warehouse || po.source_warehouse || 'Global / Unassigned').manufacturedOut += q;
         }
       }
     });
@@ -509,6 +509,32 @@ export function getWarehouseAvailableStock(productName: string, warehouseName: s
       (k) => k.toLowerCase() === warehouseName.trim().toLowerCase()
     );
     const val = matchKey ? result.byWarehouse[matchKey].available : 0;
+    return Math.abs(val) < 1e-10 ? 0 : Number(val.toFixed(10));
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * Synchronous total available stock across all warehouses using an already-fetched dataset.
+ */
+export function getTotalAvailableStockSync(productName: string, dataset?: StockDataset | any, itemCode?: string): number {
+  if (!productName || !dataset) return 0;
+
+  if (isBalancesDataset(dataset)) {
+    const n = String(productName || '').trim().toLowerCase();
+    let total = 0;
+    (dataset.balances || []).forEach((r: any) => {
+      if (String(r.product_name || '').trim().toLowerCase() === n) {
+        total += Number(r.quantity) || 0;
+      }
+    });
+    return Math.abs(total) < 1e-10 ? 0 : Number(total.toFixed(10));
+  }
+
+  try {
+    const result = buildBreakdown(productName.trim().toLowerCase(), dataset, itemCode);
+    const val = result.totalAvailable;
     return Math.abs(val) < 1e-10 ? 0 : Number(val.toFixed(10));
   } catch {
     return 0;

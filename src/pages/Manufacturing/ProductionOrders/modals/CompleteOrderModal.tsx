@@ -130,14 +130,14 @@ export const CompleteOrderModal: React.FC<CompleteOrderModalProps> = ({
       return;
     }
 
-    // Check raw material availability in source_warehouse before deducting
-    const srcWh = order.source_warehouse || '';
+    // Check raw material availability in each item's source_warehouse (fallback to order.source_warehouse)
     const shortList: Array<{ itemName: string; availableText: string; requiredText: string }> = [];
     for (const mat of order.materials || []) {
       const reqQty = Number(mat.consumed_qty || mat.required_qty || 0);
       if (reqQty <= 0) continue;
-      const availQty = srcWh && stockDataset
-        ? getWarehouseAvailableStock(mat.item_name, srcWh, stockDataset, mat.item_code)
+      const matWh = (mat as any).source_warehouse || order.source_warehouse || '';
+      const availQty = matWh && stockDataset
+        ? getWarehouseAvailableStock(mat.item_name, matWh, stockDataset, mat.item_code)
         : 0;
       if (availQty + 1e-10 < reqQty) {
         const hasLooseInfo = Boolean(
