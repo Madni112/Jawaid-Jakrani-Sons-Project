@@ -99,12 +99,12 @@ export const BOMRawMaterialsTab: React.FC<BOMRawMaterialsTabProps> = ({
           <MdLayers className="text-xl text-primary" />
           <div>
             <h2 className="text-base font-semibold text-black dark:text-white">
-              {isRTL ? '2. خام کیمیکلز اور پیکجنگ میٹریل (Raw Materials & Packaging)' : '2. Raw Chemicals & Packaging Materials'}
+              {isRTL ? '2. خام مال اور پیکجنگ میٹریل (Raw Materials & Packaging)' : '2. Raw Materials & Packaging Components'}
             </h2>
             <p className="text-xs text-gray-500">
               {isRTL
-                ? 'ہر آئٹم کو خام کیمیکل یا پیکجنگ منتخب کریں، اور ضرورت پڑنے پر لوز اکائی (ML, GM, Pcs) استعمال کریں۔'
-                : 'Categorize each row as Raw Chemical or Packaging Material. Supports fine Loose sub-units (ML, GM, Pcs) with conversion.'}
+                ? 'ہر آئٹم کو خام مال یا پیکجنگ منتخب کریں، اور ضرورت پڑنے پر لوز اکائی (ML, GM, Pcs) استعمال کریں۔'
+                : 'Categorize each row as Raw Material or Packaging Component. Supports chained loose sub-units with automatic conversion.'}
             </p>
           </div>
         </div>
@@ -465,7 +465,7 @@ export const BOMRawMaterialsTab: React.FC<BOMRawMaterialsTabProps> = ({
                   <td className="p-2 w-[105px]">
                     <input
                       type="text"
-                      placeholder={isRTL ? 'نوٹ...' : 'fragrance, grade...'}
+                      placeholder={isRTL ? 'نوٹ...' : 'specification, grade...'}
                       value={row.notes || ''}
                       onChange={e => onUpdateItem(idx, 'notes', e.target.value)}
                       className="w-full rounded border border-stroke bg-white dark:bg-meta-4 py-1.5 px-2 outline-none focus:border-primary dark:border-strokedark text-xs"

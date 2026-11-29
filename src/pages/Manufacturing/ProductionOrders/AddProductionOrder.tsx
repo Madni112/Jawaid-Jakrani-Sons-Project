@@ -12,7 +12,8 @@ import {
   MdScience,
   MdOutlineQrCode,
   MdWarningAmber,
-  MdClose
+  MdClose,
+  MdAddShoppingCart
 } from 'react-icons/md';
 import { supabase } from '../../../Context/supabaseClient';
 import { bomService, BomHeader } from '../../../service/bomService';
@@ -244,6 +245,36 @@ const AddProductionOrder: React.FC = () => {
       return { availQty, requiredText, availableText, isShort, selectedWh };
     });
   }, [scaledMaterials, materialWarehouses, stockDataset]);
+
+  const handleOrderShortMaterials = () => {
+    const shortItems = scaledMaterials
+      .map((mat, idx) => {
+        const info = materialAvailability[idx];
+        if (!info?.isShort) return null;
+        const shortQty = Math.max(0, Number((mat.required_qty - Math.max(0, info.availQty)).toFixed(4)));
+        return {
+          itemName: mat.item_name,
+          itemCode: mat.item_code || '',
+          shortQty: shortQty > 0 ? shortQty : mat.required_qty,
+          uom: mat.uom,
+          unitCost: mat.unit_cost,
+          warehouse: info.selectedWh || sourceWarehouse || '',
+        };
+      })
+      .filter(Boolean);
+
+    if (shortItems.length === 0) {
+      toast.success('No material shortages to order');
+      return;
+    }
+
+    navigate('/Purchase/Purchases/Add', {
+      state: {
+        importMrpItems: shortItems,
+        mrpNote: `MRP Purchase for ${orderNumber || 'Work Order'} (${selectedBom?.finished_product_name || ''})`,
+      },
+    });
+  };
 
   // Handle Saving / Starting
   const handleSubmit = async (targetStatus?: 'Draft' | 'Planned' | 'In Progress', bypassStockCheck = false) => {
@@ -522,16 +553,28 @@ const AddProductionOrder: React.FC = () => {
 
           {/* Section 3: Bill of Materials Consumption Table */}
           <div className="bg-white dark:bg-boxdark rounded-2xl border border-stroke dark:border-strokedark p-6 shadow-default space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-stroke dark:border-strokedark">
+            <div className="flex items-center justify-between pb-3 border-b border-stroke dark:border-strokedark flex-wrap gap-2">
               <div className="flex items-center gap-2">
                 <MdLayers className="text-emerald-600 text-xl" />
                 <h2 className="text-sm font-black text-black dark:text-white uppercase tracking-wider">
                   Calculated Raw Material Requisitions
                 </h2>
               </div>
-              <span className="text-[11px] font-mono text-gray-500">
-                {scaledMaterials.length} Items (Chemicals & Packaging)
-              </span>
+              <div className="flex items-center gap-3">
+                {materialAvailability.some(m => m.isShort) && (
+                  <button
+                    type="button"
+                    onClick={handleOrderShortMaterials}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 border border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-[11px] font-bold cursor-pointer transition"
+                  >
+                    <MdAddShoppingCart className="text-sm" />
+                    <span>Order Short Materials</span>
+                  </button>
+                )}
+                <span className="text-[11px] font-mono text-gray-500">
+                  {scaledMaterials.length} Items (Materials & Packaging)
+                </span>
+              </div>
             </div>
 
             <div className="overflow-x-auto">
@@ -898,6 +941,17 @@ const AddProductionOrder: React.FC = () => {
                     ))}
                   </tbody>
                 </table>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={handleOrderShortMaterials}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold cursor-pointer transition"
+                >
+                  <MdAddShoppingCart className="text-sm" />
+                  <span>Order Short Materials</span>
+                </button>
               </div>
             </div>
 

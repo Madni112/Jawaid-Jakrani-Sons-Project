@@ -8,7 +8,7 @@ import {
   MdOutlineVerified,
   MdFactCheck
 } from 'react-icons/md';
-import { ProductionOrder, QCInspectionChecklist } from '../../../../service/productionOrderService';
+import { ProductionOrder, ProductionOrderMaterial, QCInspectionChecklist } from '../../../../service/productionOrderService';
 import Spinner from '../../../../ui/Spinner';
 import { fetchStockDataset, getWarehouseAvailableStock } from '../../../../utils/stockCalculator';
 import { fetchWorkflowSettings } from '../../../../service/workflowSettingsService';
@@ -23,6 +23,8 @@ interface CompleteOrderModalProps {
     wastage_quantity: number;
     notes: string;
     qc_checklist?: QCInspectionChecklist;
+    materials?: ProductionOrderMaterial[];
+    syncProductCost?: boolean;
   }) => Promise<void>;
 }
 
@@ -49,20 +51,28 @@ export const CompleteOrderModal: React.FC<CompleteOrderModalProps> = ({
   }> | null>(null);
 
   // Quality Control Checklist State
-  const defaultPh = order?.finished_product_name?.toLowerCase().includes('phenyl') ? 9.5 : 6.0;
-  const [phLevel, setPhLevel] = useState<number>(defaultPh);
+  const [showLabMetrics, setShowLabMetrics] = useState<boolean>(false);
+  const [phLevel, setPhLevel] = useState<number>(7.0);
   const [viscosityCps, setViscosityCps] = useState<number>(120);
   const [fragranceColorPass, setFragranceColorPass] = useState<boolean>(true);
   const [leakageTestPass, setLeakageTestPass] = useState<boolean>(true);
   const [qcStatus, setQcStatus] = useState<'Passed' | 'Failed' | 'Conditional'>('Passed');
-  const [qcInspector, setQcInspector] = useState<string>('QC Lab Analyst');
-  const [qcRemarks, setQcRemarks] = useState<string>('Color, scent, viscosity & pH within standard specification.');
+  const [qcInspector, setQcInspector] = useState<string>('QC Inspector');
+  const [qcRemarks, setQcRemarks] = useState<string>('Finished output passed standard quality inspection.');
+  const [actualConsumedMap, setActualConsumedMap] = useState<Record<number, number>>({});
+  const [syncProductCost, setSyncProductCost] = useState<boolean>(false);
 
   useEffect(() => {
     if (!isOpen || !order) return;
     setCompletedQty(order.target_quantity || 1);
     setShortagePopupItems(null);
     setGatePassNo('');
+    setSyncProductCost(false);
+    const matMap: Record<number, number> = {};
+    (order.materials || []).forEach((m, idx) => {
+      matMap[idx] = Number(m.consumed_qty ?? m.required_qty ?? 0);
+    });
+    setActualConsumedMap(matMap);
     Promise.all([
       fetchStockDataset().catch(() => null),
       fetchWorkflowSettings().catch(() => null),
@@ -87,11 +97,13 @@ export const CompleteOrderModal: React.FC<CompleteOrderModalProps> = ({
     try {
       setIsSubmitting(true);
       const qcData: QCInspectionChecklist = {
-        ph_level: phLevel,
-        ph_target: order.finished_product_name.toLowerCase().includes('phenyl') ? '9.0 - 10.5' : '5.5 - 6.5',
-        ph_pass: true,
-        viscosity_cps: viscosityCps,
-        viscosity_pass: true,
+        ...(showLabMetrics ? {
+          ph_level: phLevel,
+          ph_target: '5.5 - 10.5',
+          ph_pass: true,
+          viscosity_cps: viscosityCps,
+          viscosity_pass: true,
+        } : {}),
         fragrance_color_pass: fragranceColorPass,
         leakage_test_pass: leakageTestPass,
         qc_status: qcStatus,
@@ -99,6 +111,15 @@ export const CompleteOrderModal: React.FC<CompleteOrderModalProps> = ({
         inspection_date: new Date().toISOString().split('T')[0],
         qc_remarks: qcRemarks.trim() || undefined
       };
+
+      const updatedMaterials: ProductionOrderMaterial[] = (order.materials || []).map((m, idx) => {
+        const actualQty = actualConsumedMap[idx] !== undefined ? Number(actualConsumedMap[idx]) : Number(m.consumed_qty || m.required_qty || 0);
+        return {
+          ...m,
+          consumed_qty: actualQty,
+          total_cost: Number((actualQty * Number(m.unit_cost || 0)).toFixed(2)),
+        };
+      });
 
       const finalNotes = [
         notes.trim(),
@@ -111,7 +132,9 @@ export const CompleteOrderModal: React.FC<CompleteOrderModalProps> = ({
         completed_quantity: completedQty,
         wastage_quantity: wastageQty,
         notes: finalNotes,
-        qc_checklist: qcData
+        qc_checklist: qcData,
+        materials: updatedMaterials,
+        syncProductCost,
       });
       onClose();
     } finally {
@@ -132,8 +155,11 @@ export const CompleteOrderModal: React.FC<CompleteOrderModalProps> = ({
 
     // Check raw material availability in each item's source_warehouse (fallback to order.source_warehouse)
     const shortList: Array<{ itemName: string; availableText: string; requiredText: string }> = [];
-    for (const mat of order.materials || []) {
-      const reqQty = Number(mat.consumed_qty || mat.required_qty || 0);
+    for (let idx = 0; idx < (order.materials || []).length; idx++) {
+      const mat = order.materials[idx];
+      const reqQty = actualConsumedMap[idx] !== undefined
+        ? Number(actualConsumedMap[idx])
+        : Number(mat.consumed_qty || mat.required_qty || 0);
       if (reqQty <= 0) continue;
       const matWh = (mat as any).source_warehouse || order.source_warehouse || '';
       const availQty = matWh && stockDataset
@@ -262,63 +288,148 @@ export const CompleteOrderModal: React.FC<CompleteOrderModalProps> = ({
             </span>
           </div>
 
-          {/* ── Chemical & FMCG Quality Control (QC) Checklist Section ── */}
+          {/* Actual Raw Material Consumption */}
+          {(order.materials || []).length > 0 && (
+            <div className="border border-stroke dark:border-strokedark rounded-xl p-4 bg-white dark:bg-boxdark space-y-2.5">
+              <div className="flex items-center justify-between">
+                <h4 className="text-xs font-extrabold text-black dark:text-white uppercase tracking-wider">
+                  Actual Raw Materials Consumed
+                </h4>
+                <span className="text-[10px] text-gray-400">Adjust if actual usage differed from plan</span>
+              </div>
+              <div className="divide-y divide-stroke dark:divide-strokedark text-xs">
+                {(order.materials || []).map((mat, idx) => {
+                  const val = actualConsumedMap[idx] ?? Number(mat.consumed_qty ?? mat.required_qty ?? 0);
+                  return (
+                    <div key={idx} className="py-2 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <span className="font-bold text-black dark:text-white block truncate">{mat.item_name}</span>
+                        <span className="text-[10px] text-gray-400">
+                          Planned: {Number(mat.required_qty || 0).toLocaleString()} {mat.uom}
+                          {(mat as any).source_warehouse ? ` • ${(mat as any).source_warehouse}` : ''}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <input
+                          type="number"
+                          min="0"
+                          step="any"
+                          value={val}
+                          onChange={e =>
+                            setActualConsumedMap(prev => ({
+                              ...prev,
+                              [idx]: parseFloat(e.target.value) || 0,
+                            }))
+                          }
+                          className="w-24 text-xs font-mono font-bold text-right px-2 py-1.5 rounded-lg border border-stroke dark:border-strokedark bg-slate-50 dark:bg-meta-4 text-black dark:text-white focus:border-primary outline-none"
+                        />
+                        <span className="text-[11px] font-mono font-bold text-gray-500 w-10">{mat.uom}</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Sync Finished Product Cost Price Option */}
+          {(() => {
+            const matCost = (order.materials || []).reduce((sum, m, idx) => {
+              const q = actualConsumedMap[idx] ?? Number(m.consumed_qty ?? m.required_qty ?? 0);
+              return sum + q * Number(m.unit_cost || 0);
+            }, 0);
+            const totalRunCost = matCost + Number(order.labor_cost || 0) + Number(order.overhead_cost || 0);
+            const unitCost = completedQty > 0 ? totalRunCost / completedQty : 0;
+            return (
+              <label className="flex items-center justify-between gap-3 p-3 rounded-xl border border-stroke dark:border-strokedark bg-slate-50 dark:bg-meta-4/20 cursor-pointer text-xs">
+                <div className="flex items-center gap-2.5">
+                  <input
+                    type="checkbox"
+                    checked={syncProductCost}
+                    onChange={e => setSyncProductCost(e.target.checked)}
+                    className="w-4 h-4 accent-emerald-600 rounded cursor-pointer"
+                  />
+                  <div>
+                    <span className="font-bold text-black dark:text-white block">
+                      Update Finished Product Cost Price in Catalog
+                    </span>
+                    <span className="text-[10px] text-gray-500">
+                      Sets purchase/cost price of "{order.finished_product_name}" to actual batch unit cost
+                    </span>
+                  </div>
+                </div>
+                <span className="font-mono font-black text-emerald-600 dark:text-emerald-400 shrink-0">
+                  Rs. {Number(unitCost.toFixed(2)).toLocaleString()}/{order.uom}
+                </span>
+              </label>
+            );
+          })()}
+
+          {/* ── Universal Quality Control (QC) Checklist Section ── */}
           <div className="border border-stroke dark:border-strokedark rounded-xl p-4 bg-slate-50 dark:bg-meta-4/20 space-y-3.5">
-            <div className="flex items-center justify-between pb-2 border-b border-stroke dark:border-strokedark">
+            <div className="flex items-center justify-between pb-2 border-b border-stroke dark:border-strokedark flex-wrap gap-2">
               <div className="flex items-center gap-2">
                 <MdScience className="text-primary text-lg" />
                 <h4 className="text-xs font-extrabold text-black dark:text-white uppercase tracking-wider">
-                  Quality Control (QC) Laboratory Inspection Checklist
+                  Quality Control (QC) Inspection Checklist
                 </h4>
               </div>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
-                Gatepass Clearance Required
-              </span>
+              <button
+                type="button"
+                onClick={() => setShowLabMetrics(prev => !prev)}
+                className="text-[10px] font-bold px-2.5 py-1 rounded-lg border border-stroke dark:border-strokedark bg-white dark:bg-boxdark text-gray-600 dark:text-gray-300 hover:border-primary cursor-pointer transition"
+              >
+                {showLabMetrics ? 'Hide Lab Metrics (pH / Viscosity)' : '+ Add Lab Metrics (pH / Viscosity)'}
+              </button>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              {/* pH Level */}
-              <div>
-                <label className="block text-[11px] font-bold text-gray-700 dark:text-gray-300 mb-1">
-                  Tested pH Level (Target: {order.finished_product_name.toLowerCase().includes('phenyl') ? '9.0 - 10.5' : '5.5 - 6.5'})
-                </label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="number"
-                    step="0.1"
-                    min="0"
-                    max="14"
-                    value={phLevel}
-                    onChange={e => setPhLevel(parseFloat(e.target.value) || 0)}
-                    className="w-full text-xs font-mono font-bold px-3 py-2 rounded-lg border border-stroke dark:border-strokedark bg-white dark:bg-boxdark text-black dark:text-white focus:border-primary outline-none"
-                    placeholder="e.g. 9.5"
-                  />
-                  <span className="text-[11px] font-mono text-gray-500 font-bold">pH</span>
-                </div>
-              </div>
+              {showLabMetrics && (
+                <>
+                  {/* pH Level */}
+                  <div>
+                    <label className="block text-[11px] font-bold text-gray-700 dark:text-gray-300 mb-1">
+                      Tested pH Level
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="number"
+                        step="0.1"
+                        min="0"
+                        max="14"
+                        value={phLevel}
+                        onChange={e => setPhLevel(parseFloat(e.target.value) || 0)}
+                        className="w-full text-xs font-mono font-bold px-3 py-2 rounded-lg border border-stroke dark:border-strokedark bg-white dark:bg-boxdark text-black dark:text-white focus:border-primary outline-none"
+                        placeholder="e.g. 7.0"
+                      />
+                      <span className="text-[11px] font-mono text-gray-500 font-bold">pH</span>
+                    </div>
+                  </div>
 
-              {/* Viscosity */}
-              <div>
-                <label className="block text-[11px] font-bold text-gray-700 dark:text-gray-300 mb-1">
-                  Viscosity (cPs / Spindle test)
-                </label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="number"
-                    step="any"
-                    value={viscosityCps}
-                    onChange={e => setViscosityCps(parseFloat(e.target.value) || 0)}
-                    className="w-full text-xs font-mono font-bold px-3 py-2 rounded-lg border border-stroke dark:border-strokedark bg-white dark:bg-boxdark text-black dark:text-white focus:border-primary outline-none"
-                    placeholder="e.g. 120"
-                  />
-                  <span className="text-[11px] font-mono text-gray-500 font-bold">cPs</span>
-                </div>
-              </div>
+                  {/* Viscosity */}
+                  <div>
+                    <label className="block text-[11px] font-bold text-gray-700 dark:text-gray-300 mb-1">
+                      Viscosity (cPs)
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="number"
+                        step="any"
+                        value={viscosityCps}
+                        onChange={e => setViscosityCps(parseFloat(e.target.value) || 0)}
+                        className="w-full text-xs font-mono font-bold px-3 py-2 rounded-lg border border-stroke dark:border-strokedark bg-white dark:bg-boxdark text-black dark:text-white focus:border-primary outline-none"
+                        placeholder="e.g. 120"
+                      />
+                      <span className="text-[11px] font-mono text-gray-500 font-bold">cPs</span>
+                    </div>
+                  </div>
+                </>
+              )}
 
-              {/* Fragrance & Color Appearance */}
+              {/* Visual & Finish Standard Match */}
               <div className="flex items-center justify-between p-2.5 rounded-lg bg-white dark:bg-boxdark border border-stroke dark:border-strokedark">
                 <span className="text-[11px] font-bold text-gray-700 dark:text-gray-300">
-                  Fragrance & Color Standard Match
+                  Visual & Finish Inspection
                 </span>
                 <button
                   type="button"
@@ -333,10 +444,10 @@ export const CompleteOrderModal: React.FC<CompleteOrderModalProps> = ({
                 </button>
               </div>
 
-              {/* Bottle Capping Leakage Test */}
+              {/* Packaging & Seal Integrity */}
               <div className="flex items-center justify-between p-2.5 rounded-lg bg-white dark:bg-boxdark border border-stroke dark:border-strokedark">
                 <span className="text-[11px] font-bold text-gray-700 dark:text-gray-300">
-                  Cap Torque & Leakage Test
+                  Packaging & Seal Integrity
                 </span>
                 <button
                   type="button"

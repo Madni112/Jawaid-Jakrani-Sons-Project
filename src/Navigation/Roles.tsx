@@ -103,6 +103,7 @@ import BasicAccountReport from '../pages/Reports/BasicReports/BasicAccountReport
 import BasicAccountReportPrint from '../pages/Reports/BasicReports/BasicAccountReportPrint';
 import BasicStockReport from '../pages/Reports/BasicReports/BasicStockReport';
 import BasicStockReportPrint from '../pages/Reports/BasicReports/BasicStockReportPrint';
+import ManufacturingReport from '../pages/Reports/ManufacturingReport';
 import { EmployeesPage } from '../pages/Human Resources/Employees';
 import AddEmployee from '../pages/Human Resources/AddEmployee';
 import { AttendanceSheetPage } from '../pages/Human Resources/AttendanceSheet';
@@ -485,6 +486,12 @@ export const adminRoutes = [
     path: '/Reports/Stock-Report',
     component: <StockReport />,
     label: 'Stock Report',
+    hideFromSidebar: true
+  },
+  {
+    path: '/Reports/Manufacturing-Report',
+    component: <ManufacturingReport />,
+    label: 'Manufacturing & Batch Report',
     hideFromSidebar: true
   },
   {

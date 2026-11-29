@@ -45,11 +45,11 @@ export const BOMCostSummaryCard: React.FC<BOMCostSummaryCardProps> = ({
               </span>
             </div>
             <div className="flex justify-between items-center text-[11px] text-blue-600 dark:text-blue-400 pl-2">
-              <span>↳ {isRTL ? 'خام کیمیکل / بلک مائع:' : 'Raw Chemical / Bulk Liquid:'}</span>
+              <span>↳ {isRTL ? 'خام مال / اجزاء:' : 'Raw Materials / Components:'}</span>
               <span className="font-mono font-semibold">PKR {(calculations.chemicalCost || 0).toLocaleString()}</span>
             </div>
             <div className="flex justify-between items-center text-[11px] text-amber-600 dark:text-amber-400 pl-2">
-              <span>↳ {isRTL ? 'پیکجنگ سامان (بوتل، پمپ، وغیرہ):' : 'Packaging Material (Bottles/Pumps):'}</span>
+              <span>↳ {isRTL ? 'پیکجنگ میٹریل:' : 'Packaging Materials:'}</span>
               <span className="font-mono font-semibold">PKR {(calculations.packagingCost || 0).toLocaleString()}</span>
             </div>
           </div>

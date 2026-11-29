@@ -109,8 +109,8 @@ export const JobCardPrintModal: React.FC<JobCardPrintModalProps> = ({
           {/* Material Requisition Table */}
           <div className="space-y-2">
             <h4 className="text-xs font-black uppercase tracking-wider text-black font-mono flex items-center justify-between">
-              <span>Required Raw Chemicals & Packaging Checklist</span>
-              <span className="text-[10px] text-gray-500 font-normal">Check off when dispensed & added to vessel</span>
+              <span>Required Raw Materials & Packaging Checklist</span>
+              <span className="text-[10px] text-gray-500 font-normal">Check off when dispensed & issued to production</span>
             </h4>
             <table className="w-full text-xs font-mono border-collapse border border-black">
               <thead>
@@ -157,29 +157,31 @@ export const JobCardPrintModal: React.FC<JobCardPrintModalProps> = ({
           {/* QC Inspection Parameters Grid */}
           <div className="border border-black p-3 rounded-lg space-y-2 font-mono text-xs bg-slate-50">
             <span className="text-black block text-[11px] uppercase font-black">
-              Mandatory Quality Control (QC) Lab Sign-off Criteria
+              Quality Control (QC) Sign-off Criteria
             </span>
             <div className="grid grid-cols-4 gap-3 text-center border-t border-gray-300 pt-2 text-[11px]">
               <div className="p-2 border border-gray-400 rounded bg-white">
-                <span className="block text-[10px] text-gray-500">Target pH Range</span>
-                <span className="font-black text-black">
-                  {order.qc_checklist?.ph_target || (order.finished_product_name.toLowerCase().includes('phenyl') ? '9.0 - 10.5' : '5.5 - 6.5')}
-                </span>
-                <div className="mt-1 text-[10px] text-gray-400">[  ] Passed</div>
-              </div>
-              <div className="p-2 border border-gray-400 rounded bg-white">
-                <span className="block text-[10px] text-gray-500">Viscosity (cPs)</span>
-                <span className="font-black text-black">100 - 180 cPs</span>
-                <div className="mt-1 text-[10px] text-gray-400">[  ] Passed</div>
-              </div>
-              <div className="p-2 border border-gray-400 rounded bg-white">
-                <span className="block text-[10px] text-gray-500">Color & Fragrance</span>
+                <span className="block text-[10px] text-gray-500">Visual & Finish</span>
                 <span className="font-black text-black">Standard Match</span>
                 <div className="mt-1 text-[10px] text-gray-400">[  ] Passed</div>
               </div>
               <div className="p-2 border border-gray-400 rounded bg-white">
-                <span className="block text-[10px] text-gray-500">Cap Torque / Leak</span>
-                <span className="font-black text-black">0% Leakage</span>
+                <span className="block text-[10px] text-gray-500">Dimensions / Weight</span>
+                <span className="font-black text-black">Within Tolerance</span>
+                <div className="mt-1 text-[10px] text-gray-400">[  ] Passed</div>
+              </div>
+              <div className="p-2 border border-gray-400 rounded bg-white">
+                <span className="block text-[10px] text-gray-500">Packaging / Seal</span>
+                <span className="font-black text-black">Intact & Labeled</span>
+                <div className="mt-1 text-[10px] text-gray-400">[  ] Passed</div>
+              </div>
+              <div className="p-2 border border-gray-400 rounded bg-white">
+                <span className="block text-[10px] text-gray-500">
+                  {order.qc_checklist?.ph_level ? 'Lab / Spec Reading' : 'Final QA Check'}
+                </span>
+                <span className="font-black text-black">
+                  {order.qc_checklist?.ph_level ? `pH ${order.qc_checklist.ph_level}` : 'Approved'}
+                </span>
                 <div className="mt-1 text-[10px] text-gray-400">[  ] Passed</div>
               </div>
             </div>

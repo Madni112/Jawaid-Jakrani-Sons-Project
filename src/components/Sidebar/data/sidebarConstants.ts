@@ -179,6 +179,7 @@ export const NHT2_REPORTS_CHILDREN: SidebarReportCategory[] = [
     categoryKey: 'inventory',
     children: [
       { path: '/basic-stock-report', label: 'Basic Stock Report', reportId: 'basic-stock-report' },
+      { path: '/Reports/Manufacturing-Report', label: 'Manufacturing & Batch Report', reportId: 'manufacturing-report' },
     ],
   },
 ];

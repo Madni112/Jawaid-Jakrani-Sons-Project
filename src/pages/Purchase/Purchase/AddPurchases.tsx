@@ -329,6 +329,27 @@ const AddPurchases: React.FC = () => {
       }
     }
 
+    const mrpItems = location.state?.importMrpItems;
+    if (!grnSource && Array.isArray(mrpItems) && mrpItems.length > 0) {
+      initRemarks = location.state?.mrpNote || 'Auto-filled from Production Order material shortage';
+      initStandardItems = mrpItems.map((m: any) => {
+        const qty = Number(m.shortQty || 0);
+        const rate = Number(m.unitCost || 0);
+        return {
+          itemName: m.itemName || '',
+          skuCode: m.itemCode || '',
+          qty: qty > 0 ? Number(qty.toFixed(4)) : 1,
+          uom: m.uom || 'PCS',
+          warehouse: m.warehouse || locations[0]?.name || '',
+          rate,
+          discountPer: 0,
+          discountAmt: 0,
+          gstRate: 0,
+          gstAmt: 0,
+        };
+      });
+    }
+
     return {
       grnId: initGrnId,
       grnNo: initGrnNo,

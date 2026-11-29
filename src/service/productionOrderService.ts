@@ -550,6 +550,8 @@ export const productionOrderService = {
       wastage_quantity?: number;
       notes?: string;
       qc_checklist?: QCInspectionChecklist;
+      materials?: ProductionOrderMaterial[];
+      syncProductCost?: boolean;
     }
   ): Promise<ProductionOrder | null> {
     const order = await this.getById(id);
@@ -573,11 +575,34 @@ export const productionOrderService = {
       if (completionData?.wastage_quantity !== undefined) {
         order.wastage_quantity = completionData.wastage_quantity;
       }
+      if (completionData?.materials && completionData.materials.length > 0) {
+        order.materials = completionData.materials;
+      }
+      const actualMatCost = (order.materials || []).reduce((sum, m) => {
+        const q = Number(m.consumed_qty ?? m.required_qty ?? 0);
+        return sum + q * Number(m.unit_cost || 0);
+      }, 0);
+      const actualTotal = Number((actualMatCost + Number(order.labor_cost || 0) + Number(order.overhead_cost || 0)).toFixed(2));
+      const outQty = Number(order.completed_quantity || order.target_quantity || 1);
+      order.actual_total_cost = actualTotal;
+      order.actual_unit_cost = outQty > 0 ? Number((actualTotal / outQty).toFixed(4)) : 0;
+
       if (completionData?.notes) {
         order.notes = (order.notes ? `${order.notes}\n` : '') + `[Completion Note: ${completionData.notes}]`;
       }
       if (completionData?.qc_checklist) {
         order.qc_checklist = completionData.qc_checklist;
+      }
+
+      if (completionData?.syncProductCost && order.actual_unit_cost > 0 && order.finished_product_name) {
+        try {
+          await supabase
+            .from('products')
+            .update({ purchase_price: Number(order.actual_unit_cost.toFixed(2)) })
+            .ilike('product_name', order.finished_product_name.trim());
+        } catch {
+          // non-blocking cost sync
+        }
       }
 
       // Automatically sync completed finished goods into warehouse inventory
