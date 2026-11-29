@@ -28,6 +28,7 @@ import {
   MdCorporateFare,
   MdCardGiftcard,
   MdReceiptLong,
+  MdPrecisionManufacturing,
   MdMenuBook,
   MdDragIndicator,
   MdRestartAlt,
@@ -104,6 +105,14 @@ const BASIC_REPORTS: ReportItem[] = [
     description: 'Basic inventory balance, on-hand product stock quantities, and physical counts.',
     path: '/basic-stock-report',
     icon: MdInventory
+  },
+  {
+    id: 'manufacturing-report',
+    title: 'Manufacturing & Batch Expiry Report',
+    category: 'inventory',
+    description: 'Track production yields, batch traceability, expiry dates, wastage, and actual batch costs.',
+    path: '/Reports/Manufacturing-Report',
+    icon: MdPrecisionManufacturing
   },
   {
     id: 'basic-account-report',
