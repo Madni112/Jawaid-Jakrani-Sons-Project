@@ -77,17 +77,29 @@ const AddSalesman = () => {
         }
 
         // UPDATE EXISTING SALESMAN 
-        const { error } = await supabase
+        let { error } = await supabase
           .from('salesmen')
           .update(payload)
           .eq('id', editData.id);
+
+        if (error && String(error.message || '').toLowerCase().includes('area')) {
+          const { area: _omit, ...fallbackPayload } = payload;
+          ({ error } = await supabase
+            .from('salesmen')
+            .update(fallbackPayload)
+            .eq('id', editData.id));
+        }
 
         if (error) throw error;
         toast.success('Salesman updated successfully!');
         navigate(getListPath());
       } else {
         // INSERT NEW SALESMAN 
-        const { error } = await supabase.from('salesmen').insert([payload]);
+        let { error } = await supabase.from('salesmen').insert([payload]);
+        if (error && String(error.message || '').toLowerCase().includes('area')) {
+          const { area: _omit, ...fallbackPayload } = payload;
+          ({ error } = await supabase.from('salesmen').insert([fallbackPayload]));
+        }
         if (error) throw error;
         toast.success('Salesman registered successfully!');
         navigate(getListPath());
