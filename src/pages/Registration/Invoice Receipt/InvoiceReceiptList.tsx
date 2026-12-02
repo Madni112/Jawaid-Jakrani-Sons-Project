@@ -221,10 +221,14 @@ function InvoiceReceiptList() {
                           return (
                             <TableActions
                               onPrint={() => navigate(`/Sales/InvoiceReceipt/Print/${r.id}`)}
-                              onEdit={() => navigate(`/Sales/InvoiceReceipt/Edit/${r.id}`, { state: { receipt: r } })}
+                              onEdit={() =>
+                                isInvoiceLinked
+                                  ? navigate(`/sales/invoice/edit/${encodeURIComponent(String(r.original_invoice_no).trim())}`)
+                                  : navigate(`/Sales/InvoiceReceipt/Edit/${r.id}`, { state: { receipt: r } })
+                              }
                               onDelete={isInvoiceLinked ? undefined : () => handleDeleteReceipt(r.id)}
                               printTitle="Print Receipt Voucher"
-                              editTitle="Modify Receipt"
+                              editTitle={isInvoiceLinked ? `Edit Linked Invoice (${r.original_invoice_no})` : 'Modify Receipt'}
                               deleteTitle="Delete Receipt"
                             />
                           );
