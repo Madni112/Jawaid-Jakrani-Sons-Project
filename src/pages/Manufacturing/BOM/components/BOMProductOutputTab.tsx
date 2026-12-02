@@ -3,6 +3,7 @@ import { MdInventory2 } from 'react-icons/md';
 import SearchableProductSelect from '../../../../components/SearchableProductSelect';
 import { SearchableDropdown } from '../../../../components/SearchableDropdown';
 import SearchableUomDropdown from '../../../../components/SearchableUomDropdown';
+import { getProductLooseChainText } from '../../../../utils/looseUomHelpers';
 
 interface BOMProductOutputTabProps {
   isRTL: boolean;
@@ -157,11 +158,17 @@ export const BOMProductOutputTab: React.FC<BOMProductOutputTabProps> = ({
               </p>
             </div>
 
-            {!isCustomProduct && existingHasLoose ? (
-              <span className="text-xs font-bold font-mono px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700">
-                ✓ Catalog Loose Configured
-              </span>
-            ) : (
+            {!isCustomProduct && existingHasLoose ? (() => {
+              const matchedProd = catalogProducts.find(
+                (p: any) => String(p.product_name || '').trim().toLowerCase() === String(finishedProductName || '').trim().toLowerCase()
+              );
+              const chainText = matchedProd ? getProductLooseChainText(matchedProd) : '';
+              return (
+                <span className="text-xs font-bold font-mono px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700">
+                  ✓ {chainText || 'Catalog Loose Configured'}
+                </span>
+              );
+            })() : (
               <div className="inline-flex items-center p-0.5 bg-slate-200 dark:bg-meta-4 rounded-full border border-stroke dark:border-strokedark">
                 <button
                   type="button"
