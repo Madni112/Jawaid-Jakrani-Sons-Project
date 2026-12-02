@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useLocation, useParams } from 'react-router-dom';
 import { Formik, Form } from 'formik';
 import * as Yup from 'yup';
 import { toast } from 'react-hot-toast';
+import { supabase } from '../../../Context/supabaseClient';
 import Spinner from '../../../ui/Spinner';
 import { useAuth } from '../../../Context/Auth';
 import { useInvoiceReceiptMetadata } from './hooks/useInvoiceReceiptMetadata';
@@ -44,10 +45,26 @@ function AddInvoiceReceipt() {
   const { tenantId } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const { id: routeId } = useParams<{ id?: string }>();
 
   const [loading, setLoading] = useState(false);
-  const editData = location.state?.receipt || location.state?.receiptRecord;
-  const isEditMode = !!editData;
+  const [fetchedEditData, setFetchedEditData] = useState<any>(null);
+  const stateEditData = location.state?.receipt || location.state?.receiptRecord;
+  const editData = stateEditData || fetchedEditData;
+  const isEditMode = !!(editData || routeId);
+
+  useEffect(() => {
+    if (!stateEditData && routeId) {
+      supabase
+        .from('financial_vouchers')
+        .select('*')
+        .eq('id', routeId)
+        .maybeSingle()
+        .then(({ data }) => {
+          if (data) setFetchedEditData(data);
+        });
+    }
+  }, [routeId, stateEditData]);
 
   const {
     metadataLoading,
@@ -155,6 +172,7 @@ function AddInvoiceReceipt() {
       <Formik
         initialValues={initialValues}
         enableReinitialize={true}
+        enableReinitialize
         validationSchema={validationSchema}
         onSubmit={handleReceiptSubmit}
       >

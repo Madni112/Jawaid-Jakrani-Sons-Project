@@ -178,11 +178,16 @@ function InvoiceReceiptList() {
                               Opening Balance
                             </span>
                           ) : (
-                            <span className="px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 text-[10px]">
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/sales/invoice/edit/${encodeURIComponent(String(r.original_invoice_no).trim())}`)}
+                              title="Open linked invoice"
+                              className="px-2 py-0.5 rounded bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 text-[10px] cursor-pointer transition"
+                            >
                               {/^\d+$/.test(String(r.original_invoice_no).trim())
                                 ? `INV-${String(r.original_invoice_no).padStart(4, '0')}`
                                 : r.original_invoice_no}
-                            </span>
+                            </button>
                           )
                         ) : (
                           <span className="text-[10px] text-gray-400 font-sans">General Ledger</span>
@@ -203,18 +208,27 @@ function InvoiceReceiptList() {
                             : 'Cash Counter'}
                         </span>
                       </td>
-                      <td className="py-3.5 px-4 font-semibold text-black dark:text-white whitespace-nowrap">{r.customer_name || r.customerName || r.party_name || '-'}</td>
+                      <td className="py-3.5 px-4 font-semibold text-black dark:text-white whitespace-nowrap">{r.customer_name || r.customerName || r.metadata?.customerName || r.party_name || r.account_title || '-'}</td>
                       <td className="py-3.5 px-4 text-right font-bold text-success font-mono">Rs. {formatMoney(r.total_amount)}</td>
                       <td className="py-3.5 px-4 text-center text-gray-500 font-medium whitespace-nowrap">{r.voucher_date || (r.created_at ? r.created_at.split('T')[0] : '-')}</td>
                       <td className="py-3.5 px-4 text-center">
-                        <TableActions
-                          onPrint={() => navigate(`${tenantId ? `/${tenantId}` : ''}/Sales/InvoiceReceipt/Print/${r.id}`)}
-                          onEdit={() => navigate(`${tenantId ? `/${tenantId}` : ''}/Sales/InvoiceReceipt/Add`, { state: { receipt: r } })}
-                          onDelete={() => handleDeleteReceipt(r.id)}
-                          printTitle="Print Receipt Voucher"
-                          editTitle="Modify Receipt"
-                          deleteTitle="Delete Receipt"
-                        />
+                        {(() => {
+                          const isInvoiceLinked = Boolean(
+                            r.original_invoice_no &&
+                            String(r.original_invoice_no).trim() !== '' &&
+                            String(r.original_invoice_no).toUpperCase() !== 'OPENING_BALANCE'
+                          );
+                          return (
+                            <TableActions
+                              onPrint={() => navigate(`/Sales/InvoiceReceipt/Print/${r.id}`)}
+                              onEdit={() => navigate(`/Sales/InvoiceReceipt/Edit/${r.id}`, { state: { receipt: r } })}
+                              onDelete={isInvoiceLinked ? undefined : () => handleDeleteReceipt(r.id)}
+                              printTitle="Print Receipt Voucher"
+                              editTitle="Modify Receipt"
+                              deleteTitle="Delete Receipt"
+                            />
+                          );
+                        })()}
                       </td>
                     </tr>
                   );

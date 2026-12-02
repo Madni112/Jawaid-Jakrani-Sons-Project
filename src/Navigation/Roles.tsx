@@ -833,6 +833,11 @@ export const adminRoutes = [
     hideFromSidebar: true
   },
   {
+    path: '/Sales/InvoiceReceipt/Edit/:id',
+    component: <AddInvoiceReceipt />,
+    hideFromSidebar: true
+  },
+  {
     path: '/Registration/InvoiceReceipt/List',
     component: <InvoiceReceiptList />,
     hideFromSidebar: true

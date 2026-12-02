@@ -106,7 +106,7 @@ export function useInvoiceReceiptMetadata(isEditMode: boolean, editData: any) {
 
         // If in Edit Mode, restore state
         if (isEditMode && editData) {
-          const cName = editData.customerName || editData.customer_name || '';
+          const cName = editData.customerName || editData.customer_name || editData.metadata?.customerName || editData.party_name || editData.account_title || '';
           setSelectedCustomer(cName);
           setCustomerSearchQuery(cName);
           const matchedCust = normalizedCust.find(c => c.customer_name.toLowerCase() === cName.toLowerCase());
@@ -117,7 +117,12 @@ export function useInvoiceReceiptMetadata(isEditMode: boolean, editData: any) {
             setSelectedInvoiceNo(invRef);
             setInvoiceSearchQuery(invRef);
             const cleanId = String(invRef).replace(/\D/g, '');
-            const matchedInv = safeInvoices.find(i => String(i.id) === cleanId || `INV-${String(i.id).padStart(4, '0')}` === invRef);
+            const matchedInv = safeInvoices.find(
+              i =>
+                String((i as any).invoice_no || '').toLowerCase() === String(invRef).toLowerCase() ||
+                String(i.id) === cleanId ||
+                `INV-${String(i.id).padStart(4, '0')}` === invRef
+            );
             if (matchedInv) setSelectedInvoiceObj(matchedInv);
           } else {
             setSelectedInvoiceNo('');
