@@ -38,7 +38,21 @@ const SalesmanHistory = () => {
         .order('name', { ascending: true }); 
       
       if (error) throw error; 
-      setSalesmen(data || []); 
+      const normalized = (data || []).map((s: any) => {
+        let invNames: string[] = [];
+        if (Array.isArray(s.invoice_names)) {
+          invNames = s.invoice_names;
+        } else if (typeof s.invoice_names === 'string' && s.invoice_names.trim()) {
+          try {
+            const parsed = JSON.parse(s.invoice_names);
+            invNames = Array.isArray(parsed) ? parsed : [s.invoice_names];
+          } catch {
+            invNames = [s.invoice_names];
+          }
+        }
+        return { ...s, invoice_names: invNames };
+      });
+      setSalesmen(normalized); 
     } catch (err: any) { 
       toast.error(err.message); 
     } finally { 
@@ -150,7 +164,12 @@ const SalesmanHistory = () => {
   // Live query filter match (including invoice name lookup)
   const filteredSalesmen = salesmen.filter(s => {
     const term = searchTerm.toLowerCase();
-    const invoiceNamesStr = (s.invoice_names || []).join(' ').toLowerCase() + ' ' + (s.invoice_name || '').toLowerCase();
+    const invArr = Array.isArray(s.invoice_names)
+      ? s.invoice_names
+      : typeof s.invoice_names === 'string' && s.invoice_names
+      ? [s.invoice_names]
+      : [];
+    const invoiceNamesStr = invArr.join(' ').toLowerCase() + ' ' + (s.invoice_name || '').toLowerCase();
     return (
       s.name?.toLowerCase().includes(term) ||
       s.phone?.includes(term) ||
