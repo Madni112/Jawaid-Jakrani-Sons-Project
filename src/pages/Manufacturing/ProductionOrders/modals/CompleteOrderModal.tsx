@@ -375,7 +375,7 @@ export const CompleteOrderModal: React.FC<CompleteOrderModalProps> = ({
                                       [idx]: Number(nextTotal.toFixed(10)),
                                     }));
                                   }}
-                                  className="w-16 text-xs font-mono font-bold text-right px-2 py-1.5 rounded-lg border border-stroke dark:border-strokedark bg-slate-50 dark:bg-meta-4 text-black dark:text-white focus:border-primary outline-none"
+                                  className="w-24 text-xs font-mono font-bold text-right px-2.5 py-1.5 rounded-lg border border-stroke dark:border-strokedark bg-slate-50 dark:bg-meta-4 text-black dark:text-white focus:border-primary outline-none"
                                 />
                                 <span className="text-[11px] font-mono font-bold text-gray-500">{lvl.uom}</span>
                               </div>
