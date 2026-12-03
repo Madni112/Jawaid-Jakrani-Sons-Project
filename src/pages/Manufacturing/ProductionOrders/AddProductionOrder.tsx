@@ -17,7 +17,8 @@ import {
 } from 'react-icons/md';
 import { supabase } from '../../../Context/supabaseClient';
 import { bomService, BomHeader } from '../../../service/bomService';
-import { decomposeStockIntoChain } from '../../../utils/looseUomHelpers';
+import { decomposeStockIntoChain, getProductUomConversionFactor } from '../../../utils/looseUomHelpers';
+import ChainedUomInputGrid from '../../../components/ChainedUomInputGrid';
 import {
   fetchStockDataset,
   getWarehouseAvailableStock,
@@ -39,6 +40,8 @@ const AddProductionOrder: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [boms, setBoms] = useState<BomHeader[]>([]);
+  const [catalogProducts, setCatalogProducts] = useState<any[]>([]);
+  const [targetTierQuantities, setTargetTierQuantities] = useState<Record<string, number>>({});
   const [locations, setLocations] = useState<string[]>([]);
   const [stockDataset, setStockDataset] = useState<any>(null);
   const [allowNegativeStock, setAllowNegativeStock] = useState<boolean>(true);
@@ -77,14 +80,16 @@ const AddProductionOrder: React.FC = () => {
         setLoading(true);
 
         // Fetch BOMs, Warehouses, Stock Balances, and Workflow Settings in parallel
-        const [loadedBoms, locRes, dataset, wfSettings] = await Promise.all([
+        const [loadedBoms, locRes, dataset, wfSettings, prodRes] = await Promise.all([
           bomService.getAll(),
           supabase.from('inventory_locations').select('name').order('name', { ascending: true }),
           fetchStockDataset().catch(() => null),
-          fetchWorkflowSettings().catch(() => null)
+          fetchWorkflowSettings().catch(() => null),
+          supabase.from('products').select('product_name, uom, loose_uom, loose_conversion_ratio, multi_loose_units')
         ]);
 
         setBoms(loadedBoms);
+        if (prodRes?.data) setCatalogProducts(prodRes.data);
         setStockDataset(dataset);
         if (wfSettings) {
           setAllowNegativeStock(wfSettings.allow_negative_stock !== false);
@@ -156,6 +161,37 @@ const AddProductionOrder: React.FC = () => {
   const selectedBom = useMemo(() => {
     return boms.find(b => String(b.id) === String(selectedBomId)) || null;
   }, [boms, selectedBomId]);
+
+  const selectedFinishedProduct = useMemo(() => {
+    if (!selectedBom?.finished_product_name) return null;
+    const n = selectedBom.finished_product_name.trim().toLowerCase();
+    return catalogProducts.find(p => String(p.product_name || '').trim().toLowerCase() === n) || null;
+  }, [selectedBom, catalogProducts]);
+
+  const finishedProductTiers = useMemo(() => {
+    if (!selectedFinishedProduct) return [];
+    const multi = Array.isArray(selectedFinishedProduct.multi_loose_units)
+      ? selectedFinishedProduct.multi_loose_units
+      : [];
+    if (multi.length > 0) {
+      return multi
+        .filter((t: any) => t.uom && Number(t.ratio) > 0)
+        .map((t: any) => ({ uom: String(t.uom).trim().toUpperCase(), ratio: Number(t.ratio) }));
+    }
+    if (selectedFinishedProduct.loose_uom && Number(selectedFinishedProduct.loose_conversion_ratio || 0) > 1) {
+      return [{
+        uom: String(selectedFinishedProduct.loose_uom).trim().toUpperCase(),
+        ratio: Number(selectedFinishedProduct.loose_conversion_ratio),
+      }];
+    }
+    return [];
+  }, [selectedFinishedProduct]);
+
+  useEffect(() => {
+    if (selectedBom?.uom) {
+      setTargetTierQuantities({ [String(selectedBom.uom).toUpperCase()]: targetQuantity });
+    }
+  }, [selectedBomId]);
 
   // Overhead/Labor scaling vs BOM batch size, while BOM items are per-1-unit and scale by targetQuantity
   const scalingFactor = useMemo(() => {
@@ -462,16 +498,36 @@ const AddProductionOrder: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                 <div>
                   <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">
-                    Target Batch Output ({selectedBom?.uom || 'Bottles'}) <span className="text-red-500">*</span>
+                    Target Batch Output ({selectedBom?.uom || 'PCS'}) <span className="text-red-500">*</span>
                   </label>
-                  <input
-                    type="number"
-                    min="1"
-                    step="any"
-                    value={targetQuantity}
-                    onChange={e => setTargetQuantity(Math.max(1, Number(e.target.value)))}
-                    className="w-full text-sm font-black px-3 py-2.5 rounded-xl border border-stroke dark:border-strokedark bg-white dark:bg-boxdark text-black dark:text-white focus:border-emerald-500 focus:outline-hidden"
-                  />
+                  {finishedProductTiers.length > 0 && selectedFinishedProduct ? (
+                    <ChainedUomInputGrid
+                      primaryUom={String(selectedFinishedProduct.uom || selectedBom?.uom || 'PCS').toUpperCase()}
+                      primaryQuantity={
+                        targetQuantity /
+                        (getProductUomConversionFactor(selectedFinishedProduct, selectedBom?.uom) || 1)
+                      }
+                      primaryRate={0}
+                      tiers={finishedProductTiers}
+                      tierQuantities={targetTierQuantities}
+                      onChange={data => {
+                        setTargetTierQuantities(data.tierQuantities);
+                        const factor = getProductUomConversionFactor(selectedFinishedProduct, selectedBom?.uom) || 1;
+                        setTargetQuantity(Number((data.totalConvertedPrimaryQty * factor).toFixed(10)));
+                      }}
+                    />
+                  ) : (
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      value={targetQuantity === 0 ? '' : targetQuantity}
+                      onChange={e =>
+                        setTargetQuantity(e.target.value === '' ? 0 : Math.max(0, parseFloat(e.target.value) || 0))
+                      }
+                      className="w-full text-sm font-black px-3 py-2.5 rounded-xl border border-stroke dark:border-strokedark bg-white dark:bg-boxdark text-black dark:text-white focus:border-emerald-500 focus:outline-hidden"
+                    />
+                  )}
                   <p className="text-[10px] text-gray-500 mt-1">
                     Scaled: <strong>{scalingFactor.toFixed(2)}x</strong> base formula recipe
                   </p>
