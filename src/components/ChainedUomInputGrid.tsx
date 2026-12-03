@@ -18,6 +18,7 @@ export interface ChainedUomInputGridProps {
   tierRates?: Record<string, number>;
   mode?: 'sale' | 'purchase';
   disabled?: boolean;
+  hideRates?: boolean;
   onActiveUomsChange?: (uoms: string[]) => void;
   onChange: (data: {
     primaryQuantity: number;
@@ -48,6 +49,7 @@ export const ChainedUomInputGrid: React.FC<ChainedUomInputGridProps> = ({
   tierRates = {},
   mode = 'sale',
   disabled = false,
+  hideRates = false,
   onActiveUomsChange,
   onChange
 }) => {
@@ -419,13 +421,14 @@ export const ChainedUomInputGrid: React.FC<ChainedUomInputGridProps> = ({
               </div>
 
               {/* Rate Pill Capsule: [ @ 0.00 ] | [ /UOM ] */}
-              <div
-                style={{
-                  backgroundColor: 'color-mix(in srgb, var(--color-primary, #0D1540) 8%, transparent)',
-                  borderColor: 'color-mix(in srgb, var(--color-primary, #0D1540) 24%, transparent)',
-                  color: 'var(--color-primary, #0D1540)',
-                }}
-                className="group/rate flex items-center border focus-within:![border-color:var(--color-primary,#0D1540)] focus-within:![box-shadow:0_0_0_2px_color-mix(in_srgb,var(--color-primary,#0D1540)_20%,transparent)] rounded-xl px-2.5 py-1 text-xs font-mono shadow-2xs transition-all duration-150"
+              {!hideRates && (
+                <div
+                  style={{
+                    backgroundColor: 'color-mix(in srgb, var(--color-primary, #0D1540) 8%, transparent)',
+                    borderColor: 'color-mix(in srgb, var(--color-primary, #0D1540) 24%, transparent)',
+                    color: 'var(--color-primary, #0D1540)',
+                  }}
+                  className="group/rate flex items-center border focus-within:![border-color:var(--color-primary,#0D1540)] focus-within:![box-shadow:0_0_0_2px_color-mix(in_srgb,var(--color-primary,#0D1540)_20%,transparent)] rounded-xl px-2.5 py-1 text-xs font-mono shadow-2xs transition-all duration-150"
               >
                 <span className="text-[10px] font-sans font-bold opacity-75 group-focus-within/rate:opacity-100 mr-1.5 transition shrink-0">Rs.</span>
                 <input
@@ -457,6 +460,7 @@ export const ChainedUomInputGrid: React.FC<ChainedUomInputGridProps> = ({
                   /{row.uom}
                 </span>
               </div>
+              )}
             </div>
           );
         })}

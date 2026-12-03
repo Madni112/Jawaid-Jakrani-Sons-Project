@@ -170,28 +170,38 @@ const AddProductionOrder: React.FC = () => {
 
   const finishedProductTiers = useMemo(() => {
     if (!selectedFinishedProduct) return [];
+    const tiers: Array<{ uom: string; ratio: number }> = [];
+    const baseU = String(selectedFinishedProduct.uom || '').trim().toUpperCase();
+    if (selectedFinishedProduct.loose_uom && Number(selectedFinishedProduct.loose_conversion_ratio || 0) > 1) {
+      const lu = String(selectedFinishedProduct.loose_uom).trim().toUpperCase();
+      if (lu && lu !== baseU) {
+        tiers.push({ uom: lu, ratio: Number(selectedFinishedProduct.loose_conversion_ratio) });
+      }
+    }
     const multi = Array.isArray(selectedFinishedProduct.multi_loose_units)
       ? selectedFinishedProduct.multi_loose_units
       : [];
-    if (multi.length > 0) {
-      return multi
-        .filter((t: any) => t.uom && Number(t.ratio) > 0)
-        .map((t: any) => ({ uom: String(t.uom).trim().toUpperCase(), ratio: Number(t.ratio) }));
-    }
-    if (selectedFinishedProduct.loose_uom && Number(selectedFinishedProduct.loose_conversion_ratio || 0) > 1) {
-      return [{
-        uom: String(selectedFinishedProduct.loose_uom).trim().toUpperCase(),
-        ratio: Number(selectedFinishedProduct.loose_conversion_ratio),
-      }];
-    }
-    return [];
+    multi.forEach((t: any) => {
+      const tu = String(t.uom || '').trim().toUpperCase();
+      const tr = Number(t.ratio) || 0;
+      if (tu && tr > 0 && tu !== baseU && !tiers.some(x => x.uom === tu)) {
+        tiers.push({ uom: tu, ratio: tr });
+      }
+    });
+    return tiers;
   }, [selectedFinishedProduct]);
 
   useEffect(() => {
-    if (selectedBom?.uom) {
-      setTargetTierQuantities({ [String(selectedBom.uom).toUpperCase()]: targetQuantity });
+    if (!selectedBom) return;
+    const defQty = Number(selectedBom.batch_quantity) || 1;
+    const defUom = String(selectedBom.uom || 'PCS').trim().toUpperCase();
+    if (!isEditMode) {
+      setTargetQuantity(defQty);
+      setTargetTierQuantities({ [defUom]: defQty });
+    } else {
+      setTargetTierQuantities({ [defUom]: targetQuantity });
     }
-  }, [selectedBomId]);
+  }, [selectedBomId, selectedBom?.uom, selectedBom?.batch_quantity]);
 
   // Overhead/Labor scaling vs BOM batch size, while BOM items are per-1-unit and scale by targetQuantity
   const scalingFactor = useMemo(() => {
@@ -502,6 +512,7 @@ const AddProductionOrder: React.FC = () => {
                   </label>
                   {finishedProductTiers.length > 0 && selectedFinishedProduct ? (
                     <ChainedUomInputGrid
+                      hideRates
                       primaryUom={String(selectedFinishedProduct.uom || selectedBom?.uom || 'PCS').toUpperCase()}
                       primaryQuantity={
                         targetQuantity /
