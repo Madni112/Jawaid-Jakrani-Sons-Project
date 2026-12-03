@@ -9,6 +9,7 @@
  */
 
 import { supabase, fetchAllPages } from '../Context/supabaseClient';
+import { getProductUomConversionFactor } from './looseUomHelpers';
 
 export interface WarehouseBreakdown {
   opening: number;
@@ -96,6 +97,7 @@ async function fetchAllStockData() {
     { data: stockTransfers },
     { data: deliveryChallans },
     { data: productionOrders },
+    { data: productsList },
   ] = await Promise.all([
     fetchAllPages(supabase.from('opening_stocks').select('product_name, itemname, quantity, qty, location, item_code, skucode')),
     fetchAllPages(supabase.from('supplier_purchases').select('id, purchase_no, items, payment_term, metadata, target_warehouse')),
@@ -106,7 +108,8 @@ async function fetchAllStockData() {
     fetchAllPages(supabase.from('purchase_returns').select('items, status')),
     fetchAllPages(supabase.from('stock_transfers').select('items, from_location, to_location, status')),
     fetchAllPages(supabase.from('delivery_challans').select('items, status, dispatch_warehouse')),
-    fetchAllPages(supabase.from('production_orders').select('finished_product_name, finished_product_code, destination_warehouse, source_warehouse, completed_quantity, target_quantity, materials, status').eq('status', 'Completed')),
+    fetchAllPages(supabase.from('production_orders').select('finished_product_name, finished_product_code, destination_warehouse, source_warehouse, completed_quantity, target_quantity, uom, materials, status').eq('status', 'Completed')),
+    fetchAllPages(supabase.from('products').select('product_name, item_sr_no, uom, loose_uom, loose_conversion_ratio, multi_loose_units')),
   ]);
 
   const itemsByGrn: Record<string, any[]> = {};
@@ -120,12 +123,12 @@ async function fetchAllStockData() {
     grn_items: itemsByGrn[String(g.id)] || []
   }));
 
-  return { openStocks, purchases, grnReceipts, sales, sReturns, pReturns, stockTransfers, deliveryChallans, productionOrders };
+  return { openStocks, purchases, grnReceipts, sales, sReturns, pReturns, stockTransfers, deliveryChallans, productionOrders, productsList };
 }
 
 function buildBreakdown(
   name: string,
-  { openStocks, purchases, grnReceipts, sales, sReturns, pReturns, stockTransfers, deliveryChallans, productionOrders }: any,
+  { openStocks, purchases, grnReceipts, sales, sReturns, pReturns, stockTransfers, deliveryChallans, productionOrders, productsList }: any,
   code?: string
 ): { totalAvailable: number; byWarehouse: Record<string, WarehouseBreakdown> } {
   const whBreakdowns: Record<string, any> = {};
@@ -369,7 +372,14 @@ function buildBreakdown(
     const fgName = String(po.finished_product_name || '').trim().toLowerCase();
     const fgCode = String(po.finished_product_code || '').trim().toLowerCase();
     if ((fgName && aliasNames.has(fgName)) || (pCode && fgCode && fgCode === pCode)) {
-      const q = Number(po.completed_quantity || po.target_quantity || 0);
+      const rawQ = Number(po.completed_quantity || po.target_quantity || 0);
+      const matchedProd = (productsList || []).find(
+        (pr: any) =>
+          String(pr.product_name || '').trim().toLowerCase() === fgName ||
+          (fgCode && String(pr.item_sr_no || '').trim().toLowerCase() === fgCode)
+      );
+      const factor = getProductUomConversionFactor(matchedProd, po.uom);
+      const q = factor > 0 ? Number((rawQ / factor).toFixed(10)) : rawQ;
       if (q > 0) {
         totalManufactured += q;
         getWh(po.destination_warehouse || 'Global / Unassigned').manufactured += q;

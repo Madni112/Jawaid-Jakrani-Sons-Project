@@ -1,6 +1,7 @@
 import { supabase } from '../Context/supabaseClient';
 import { bomService, BomHeader } from './bomService';
 import { fetchWorkflowSettings } from './workflowSettingsService';
+import { getProductUomConversionFactor } from '../utils/looseUomHelpers';
 
 export interface ProductionOrderMaterial {
   id?: string;
@@ -473,10 +474,21 @@ export const productionOrderService = {
 
       // 2. Validate negative stock rule BEFORE reversing anything
       if (!allowNegative) {
+        let fgFactor = 1;
+        if (!hasGrn && fgName) {
+          const { data: fgProd } = await supabase
+            .from('products')
+            .select('uom, loose_uom, loose_conversion_ratio, multi_loose_units')
+            .ilike('product_name', fgName)
+            .maybeSingle();
+          fgFactor = getProductUomConversionFactor(fgProd, order.uom);
+        }
+        const baseProducedQty = fgFactor > 0 ? producedQty / fgFactor : producedQty;
+
         const itemsToCheck = hasGrn
           ? grnReversals.map(r => ({ productName: r.productName, warehouseName: r.warehouseName, qty: r.qty }))
-          : (fgName && producedQty > 0
-              ? [{ productName: fgName, warehouseName: targetWh, qty: producedQty }]
+          : (fgName && baseProducedQty > 0
+              ? [{ productName: fgName, warehouseName: targetWh, qty: baseProducedQty }]
               : []);
 
         for (const item of itemsToCheck) {
@@ -596,9 +608,16 @@ export const productionOrderService = {
 
       if (completionData?.syncProductCost && order.actual_unit_cost > 0 && order.finished_product_name) {
         try {
+          const { data: fgProd } = await supabase
+            .from('products')
+            .select('uom, loose_uom, loose_conversion_ratio, multi_loose_units')
+            .ilike('product_name', order.finished_product_name.trim())
+            .maybeSingle();
+          const factor = getProductUomConversionFactor(fgProd, order.uom);
+          const baseUnitCost = Number((order.actual_unit_cost * factor).toFixed(2));
           await supabase
             .from('products')
-            .update({ purchase_price: Number(order.actual_unit_cost.toFixed(2)) })
+            .update({ purchase_price: baseUnitCost })
             .ilike('product_name', order.finished_product_name.trim());
         } catch {
           // non-blocking cost sync
@@ -617,9 +636,17 @@ export const productionOrderService = {
     try {
       const fgName = order.finished_product_name;
       const targetWh = (order.destination_warehouse || 'Main Warehouse').trim();
-      const addQty = order.completed_quantity || order.target_quantity;
+      const rawAddQty = order.completed_quantity || order.target_quantity;
 
-      if (!fgName || addQty <= 0) return;
+      if (!fgName || rawAddQty <= 0) return;
+
+      const { data: fgProd } = await supabase
+        .from('products')
+        .select('uom, loose_uom, loose_conversion_ratio, multi_loose_units')
+        .ilike('product_name', fgName.trim())
+        .maybeSingle();
+      const fgFactor = getProductUomConversionFactor(fgProd, order.uom);
+      const addQty = fgFactor > 0 ? Number((rawAddQty / fgFactor).toFixed(10)) : rawAddQty;
 
       const wf = await fetchWorkflowSettings().catch(() => null);
       const allowNegative = wf?.allow_negative_stock !== false;

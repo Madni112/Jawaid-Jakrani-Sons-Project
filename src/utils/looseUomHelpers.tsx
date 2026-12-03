@@ -47,6 +47,36 @@ export interface ChainedStockPart {
   isBase: boolean;
 }
 
+export const getProductUomConversionFactor = (
+  product: any,
+  targetUom?: string
+): number => {
+  if (!product || !targetUom) return 1;
+  const baseUom = String(product.uom || '').trim().toUpperCase();
+  const target = String(targetUom || '').trim().toUpperCase();
+  if (!target || target === baseUom) return 1;
+
+  const multiTiers: LooseTierItem[] =
+    product.multi_loose_units || product.looseTiers || [];
+  let runningRatio = 1;
+
+  if (Array.isArray(multiTiers) && multiTiers.length > 0) {
+    for (const t of multiTiers) {
+      const u = String(t.uom || '').trim().toUpperCase();
+      const r = Number(t.ratio) || 0;
+      if (!u || r <= 0) continue;
+      runningRatio *= r;
+      if (u === target) return runningRatio;
+    }
+  }
+
+  const singleLoose = String(product.loose_uom || product.looseUom || '').trim().toUpperCase();
+  const singleRatio = Number(product.loose_conversion_ratio || product.looseConversionRatio || 0);
+  if (singleLoose === target && singleRatio > 0) return singleRatio;
+
+  return 1;
+};
+
 /**
  * Decomposes a fractional base stock value (e.g. 2.45 DRUMS) into its exact chained parts:
  * e.g. 2 DRUM + 45 LTR + 0 ML

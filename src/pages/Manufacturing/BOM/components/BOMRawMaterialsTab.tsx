@@ -9,6 +9,8 @@ import { LooseChainBadge, decomposeStockForActiveUoms } from '../../../../utils/
 interface BOMRawMaterialsTabProps {
   isRTL: boolean;
   uom: string;
+  setUom?: (u: string) => void;
+  batchUomOptions?: string[];
   batchQuantity: number;
   setBatchQuantity: (qty: number) => void;
   items: BomItem[];
@@ -25,6 +27,8 @@ interface BOMRawMaterialsTabProps {
 export const BOMRawMaterialsTab: React.FC<BOMRawMaterialsTabProps> = ({
   isRTL,
   uom,
+  setUom,
+  batchUomOptions = [],
   batchQuantity,
   setBatchQuantity,
   items,
@@ -88,9 +92,21 @@ export const BOMRawMaterialsTab: React.FC<BOMRawMaterialsTabProps> = ({
             className="w-36 rounded-xl border-2 border-primary/40 bg-white py-2 px-3 text-sm font-mono font-bold text-primary dark:bg-meta-4 outline-none focus:border-primary shadow-xs text-center"
             placeholder="1"
           />
-          <span className="font-bold text-xs bg-white dark:bg-meta-4 border border-stroke dark:border-strokedark px-3 py-2 rounded-xl text-black dark:text-white uppercase font-mono">
-            {uom}
-          </span>
+          {batchUomOptions.length > 1 && setUom ? (
+            <select
+              value={uom}
+              onChange={e => setUom(e.target.value)}
+              className="font-bold text-xs bg-white dark:bg-meta-4 border-2 border-primary/40 focus:border-primary px-3 py-2 rounded-xl text-primary uppercase font-mono outline-none cursor-pointer"
+            >
+              {batchUomOptions.map(opt => (
+                <option key={opt} value={opt}>{opt}</option>
+              ))}
+            </select>
+          ) : (
+            <span className="font-bold text-xs bg-white dark:bg-meta-4 border border-stroke dark:border-strokedark px-3 py-2 rounded-xl text-black dark:text-white uppercase font-mono">
+              {uom}
+            </span>
+          )}
         </div>
       </div>
 

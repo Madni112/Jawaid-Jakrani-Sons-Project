@@ -795,6 +795,26 @@ const AddBOM: React.FC = () => {
             <BOMRawMaterialsTab
               isRTL={isRTL}
               uom={uom}
+              setUom={setUom}
+              batchUomOptions={(() => {
+                if (!allowLoose) return [uom];
+                const prod = catalogProducts.find(
+                  p => String(p.product_name || '').trim().toLowerCase() === String(finishedProductName || '').trim().toLowerCase()
+                );
+                const baseU = String(prod?.uom || uom || 'PCS').trim().toUpperCase();
+                const opts = [baseU];
+                if (Array.isArray(multiLooseUnits) && multiLooseUnits.length > 0) {
+                  multiLooseUnits.forEach(t => {
+                    const tu = String(t.uom || '').trim().toUpperCase();
+                    if (tu && !opts.includes(tu)) opts.push(tu);
+                  });
+                } else if (looseUom) {
+                  const lu = String(looseUom).trim().toUpperCase();
+                  if (lu && !opts.includes(lu)) opts.push(lu);
+                }
+                if (uom && !opts.includes(uom.toUpperCase())) opts.push(uom.toUpperCase());
+                return opts;
+              })()}
               batchQuantity={batchQuantity}
               setBatchQuantity={setBatchQuantity}
               items={items}
