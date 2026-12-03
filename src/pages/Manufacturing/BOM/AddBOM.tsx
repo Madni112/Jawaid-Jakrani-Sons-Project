@@ -866,7 +866,7 @@ const AddBOM: React.FC = () => {
           <div className="lg:col-span-4">
             <BOMCostSummaryCard
               isRTL={isRTL}
-              uom={uom}
+              uom={batchUom || uom}
               calculations={calculations}
               targetSellingPrice={targetSellingPrice}
               setTargetSellingPrice={setTargetSellingPrice}
