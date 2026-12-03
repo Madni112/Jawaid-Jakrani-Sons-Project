@@ -193,6 +193,14 @@ const AddBOM: React.FC = () => {
             if (prod) {
               if (prod.sub_sub_category) setSubSubCategory(prod.sub_sub_category);
               if (prod.sub_category) setSubCategory(prod.sub_category);
+              if (prod.allow_loose_sales || Number(prod.loose_conversion_ratio || 0) > 1 || (Array.isArray(prod.multi_loose_units) && prod.multi_loose_units.length > 0)) {
+                setAllowLoose(true);
+                if (prod.loose_uom) setLooseUom(prod.loose_uom);
+                if (prod.loose_conversion_ratio) setLooseRatio(prod.loose_conversion_ratio);
+                if (Array.isArray(prod.multi_loose_units) && prod.multi_loose_units.length > 0) {
+                  setMultiLooseUnits(prod.multi_loose_units);
+                }
+              }
             }
           } else {
             toast.error(isRTL ? 'نسخہ نہیں ملا' : 'BOM not found');
