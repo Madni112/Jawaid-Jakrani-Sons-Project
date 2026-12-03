@@ -70,7 +70,8 @@ export const CompleteOrderModal: React.FC<CompleteOrderModalProps> = ({
     setSyncProductCost(false);
     const matMap: Record<number, number> = {};
     (order.materials || []).forEach((m, idx) => {
-      matMap[idx] = Number(m.consumed_qty ?? m.required_qty ?? 0);
+      const raw = Number(m.consumed_qty ?? m.required_qty ?? 0);
+      matMap[idx] = Number(raw.toFixed(4));
     });
     setActualConsumedMap(matMap);
     Promise.all([
@@ -305,7 +306,15 @@ export const CompleteOrderModal: React.FC<CompleteOrderModalProps> = ({
                       <div className="min-w-0">
                         <span className="font-bold text-black dark:text-white block truncate">{mat.item_name}</span>
                         <span className="text-[10px] text-gray-400">
-                          Planned: {Number(mat.required_qty || 0).toLocaleString()} {mat.uom}
+                          Planned:{' '}
+                          {mat.allow_loose || (mat.loose_uom && Number(mat.loose_ratio || 0) > 1)
+                            ? decomposeStockIntoChain(Number(mat.required_qty || 0), mat.uom, {
+                                uom: mat.uom,
+                                loose_uom: mat.loose_uom,
+                                loose_conversion_ratio: mat.loose_ratio,
+                                multi_loose_units: (mat as any).multi_loose_units,
+                              }).formattedText
+                            : `${Number(Number(mat.required_qty || 0).toFixed(4)).toLocaleString()} ${mat.uom}`}
                           {(mat as any).source_warehouse ? ` • ${(mat as any).source_warehouse}` : ''}
                         </span>
                       </div>
