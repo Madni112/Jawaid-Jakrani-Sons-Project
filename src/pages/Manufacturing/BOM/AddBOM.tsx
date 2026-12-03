@@ -54,6 +54,7 @@ const AddBOM: React.FC = () => {
 
   const [batchQuantity, setBatchQuantity] = useState<number>(1);
   const [uom, setUom] = useState('PCS');
+  const [batchUom, setBatchUom] = useState('PCS');
   const [status, setStatus] = useState<'Active' | 'Trial' | 'Draft'>('Active');
 
   // Finished Good Loose Selling Configurations
@@ -174,6 +175,7 @@ const AddBOM: React.FC = () => {
             setFinishedProductId(existing.finished_product_id || '');
             setCategory(existing.category || '');
             setBatchQuantity(existing.batch_quantity || 1);
+            setBatchUom(existing.uom || 'PCS');
             setUom(existing.uom || 'PCS');
             setStatus(existing.status === 'Trial' ? 'Trial' : existing.status === 'Draft' ? 'Trial' : 'Active');
             setLaborCost(existing.labor_cost || 0);
@@ -191,6 +193,7 @@ const AddBOM: React.FC = () => {
                    p.product_name?.toLowerCase() === existing.finished_product_name.toLowerCase()
             );
             if (prod) {
+              if (prod.uom) setUom(prod.uom);
               if (prod.sub_sub_category) setSubSubCategory(prod.sub_sub_category);
               if (prod.sub_category) setSubCategory(prod.sub_category);
               if (prod.allow_loose_sales || Number(prod.loose_conversion_ratio || 0) > 1 || (Array.isArray(prod.multi_loose_units) && prod.multi_loose_units.length > 0)) {
@@ -484,7 +487,7 @@ const AddBOM: React.FC = () => {
         sub_category: subCategory,
         sub_sub_category: subSubCategory,
         batch_quantity: batchQuantity,
-        uom,
+        uom: batchUom || uom,
         raw_material_cost: calculations.rawMaterialCost,
         labor_cost: laborCost,
         overhead_cost: overheadCost,
@@ -794,8 +797,8 @@ const AddBOM: React.FC = () => {
           {activeTab === 2 && (
             <BOMRawMaterialsTab
               isRTL={isRTL}
-              uom={uom}
-              setUom={setUom}
+              uom={batchUom || uom}
+              setUom={setBatchUom}
               batchUomOptions={(() => {
                 if (!allowLoose) return [uom];
                 const prod = catalogProducts.find(
@@ -803,16 +806,17 @@ const AddBOM: React.FC = () => {
                 );
                 const baseU = String(prod?.uom || uom || 'PCS').trim().toUpperCase();
                 const opts = [baseU];
-                if (Array.isArray(multiLooseUnits) && multiLooseUnits.length > 0) {
+                if (looseUom) {
+                  const lu = String(looseUom).trim().toUpperCase();
+                  if (lu && !opts.includes(lu)) opts.push(lu);
+                }
+                if (Array.isArray(multiLooseUnits)) {
                   multiLooseUnits.forEach(t => {
                     const tu = String(t.uom || '').trim().toUpperCase();
                     if (tu && !opts.includes(tu)) opts.push(tu);
                   });
-                } else if (looseUom) {
-                  const lu = String(looseUom).trim().toUpperCase();
-                  if (lu && !opts.includes(lu)) opts.push(lu);
                 }
-                if (uom && !opts.includes(uom.toUpperCase())) opts.push(uom.toUpperCase());
+                if (batchUom && !opts.includes(batchUom.toUpperCase())) opts.push(batchUom.toUpperCase());
                 return opts;
               })()}
               batchQuantity={batchQuantity}
