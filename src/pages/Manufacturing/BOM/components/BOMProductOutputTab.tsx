@@ -158,18 +158,18 @@ export const BOMProductOutputTab: React.FC<BOMProductOutputTabProps> = ({
               </p>
             </div>
 
-            {!isCustomProduct && existingHasLoose ? (() => {
+            {!isCustomProduct && existingHasLoose && (() => {
               const matchedProd = catalogProducts.find(
                 (p: any) => String(p.product_name || '').trim().toLowerCase() === String(finishedProductName || '').trim().toLowerCase()
               );
               const chainText = matchedProd ? getProductLooseChainText(matchedProd) : '';
-              return (
-                <span className="text-xs font-bold font-mono px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700">
-                  ✓ {chainText || 'Catalog Loose Configured'}
+              return chainText ? (
+                <span className="text-xs font-bold font-mono px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 mr-2">
+                  ✓ {chainText}
                 </span>
-              );
-            })() : (
-              <div className="inline-flex items-center p-0.5 bg-slate-200 dark:bg-meta-4 rounded-full border border-stroke dark:border-strokedark">
+              ) : null;
+            })()}
+            <div className="inline-flex items-center p-0.5 bg-slate-200 dark:bg-meta-4 rounded-full border border-stroke dark:border-strokedark">
                 <button
                   type="button"
                   onClick={() => setAllowLoose(false)}
@@ -199,7 +199,6 @@ export const BOMProductOutputTab: React.FC<BOMProductOutputTabProps> = ({
                   ✓ Allow Loose Selling
                 </button>
               </div>
-            )}
           </div>
 
           {allowLoose && (
