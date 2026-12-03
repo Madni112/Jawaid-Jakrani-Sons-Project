@@ -301,39 +301,105 @@ export const CompleteOrderModal: React.FC<CompleteOrderModalProps> = ({
               <div className="divide-y divide-stroke dark:divide-strokedark text-xs">
                 {(order.materials || []).map((mat, idx) => {
                   const val = actualConsumedMap[idx] ?? Number(mat.consumed_qty ?? mat.required_qty ?? 0);
+                  const hasLoose = Boolean(
+                    mat.allow_loose ||
+                    (mat.loose_uom && Number(mat.loose_ratio || 0) > 1) ||
+                    (Array.isArray((mat as any).multi_loose_units) && (mat as any).multi_loose_units.length > 0)
+                  );
+                  const prodMeta = {
+                    uom: mat.uom,
+                    loose_uom: mat.loose_uom,
+                    loose_conversion_ratio: mat.loose_ratio,
+                    multi_loose_units: (mat as any).multi_loose_units,
+                  };
+                  const decomp = hasLoose ? decomposeStockIntoChain(val, mat.uom, prodMeta) : null;
+
+                  // Build cumulative ratios for each tier so editing any tier updates base qty cleanly
+                  const tierLevels: Array<{ uom: string; cumulativeRatio: number }> = [
+                    { uom: String(mat.uom || 'PCS').toUpperCase(), cumulativeRatio: 1 },
+                  ];
+                  if (hasLoose) {
+                    const multi = Array.isArray((mat as any).multi_loose_units) ? (mat as any).multi_loose_units : [];
+                    let running = 1;
+                    if (multi.length > 0) {
+                      multi.forEach((t: any) => {
+                        const u = String(t.uom || '').trim().toUpperCase();
+                        const r = Number(t.ratio) || 0;
+                        if (u && r > 0 && !tierLevels.some(l => l.uom === u)) {
+                          running *= r;
+                          tierLevels.push({ uom: u, cumulativeRatio: running });
+                        }
+                      });
+                    } else if (mat.loose_uom && Number(mat.loose_ratio || 0) > 0) {
+                      tierLevels.push({
+                        uom: String(mat.loose_uom).trim().toUpperCase(),
+                        cumulativeRatio: Number(mat.loose_ratio),
+                      });
+                    }
+                  }
+
                   return (
-                    <div key={idx} className="py-2 flex items-center justify-between gap-3">
+                    <div key={idx} className="py-2 flex items-center justify-between gap-3 flex-wrap">
                       <div className="min-w-0">
                         <span className="font-bold text-black dark:text-white block truncate">{mat.item_name}</span>
                         <span className="text-[10px] text-gray-400">
                           Planned:{' '}
-                          {mat.allow_loose || (mat.loose_uom && Number(mat.loose_ratio || 0) > 1)
-                            ? decomposeStockIntoChain(Number(mat.required_qty || 0), mat.uom, {
-                                uom: mat.uom,
-                                loose_uom: mat.loose_uom,
-                                loose_conversion_ratio: mat.loose_ratio,
-                                multi_loose_units: (mat as any).multi_loose_units,
-                              }).formattedText
+                          {hasLoose && decomp
+                            ? decomposeStockIntoChain(Number(mat.required_qty || 0), mat.uom, prodMeta).formattedText
                             : `${Number(Number(mat.required_qty || 0).toFixed(4)).toLocaleString()} ${mat.uom}`}
                           {(mat as any).source_warehouse ? ` • ${(mat as any).source_warehouse}` : ''}
                         </span>
                       </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <input
-                          type="number"
-                          min="0"
-                          step="any"
-                          value={val}
-                          onChange={e =>
-                            setActualConsumedMap(prev => ({
-                              ...prev,
-                              [idx]: parseFloat(e.target.value) || 0,
-                            }))
-                          }
-                          className="w-24 text-xs font-mono font-bold text-right px-2 py-1.5 rounded-lg border border-stroke dark:border-strokedark bg-slate-50 dark:bg-meta-4 text-black dark:text-white focus:border-primary outline-none"
-                        />
-                        <span className="text-[11px] font-mono font-bold text-gray-500 w-10">{mat.uom}</span>
-                      </div>
+                      {hasLoose && decomp ? (
+                        <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                          {tierLevels.map((lvl) => {
+                            const part = decomp.parts.find(p => p.uom.toUpperCase() === lvl.uom);
+                            const partVal = part ? part.qty : 0;
+                            return (
+                              <div key={lvl.uom} className="flex items-center gap-1">
+                                <input
+                                  type="number"
+                                  min="0"
+                                  step="1"
+                                  value={partVal}
+                                  onChange={e => {
+                                    const newPartQty = Math.max(0, parseFloat(e.target.value) || 0);
+                                    const nextTotal = tierLevels.reduce((sum, l) => {
+                                      const q = l.uom === lvl.uom
+                                        ? newPartQty
+                                        : (decomp.parts.find(p => p.uom.toUpperCase() === l.uom)?.qty || 0);
+                                      return sum + q / l.cumulativeRatio;
+                                    }, 0);
+                                    setActualConsumedMap(prev => ({
+                                      ...prev,
+                                      [idx]: Number(nextTotal.toFixed(10)),
+                                    }));
+                                  }}
+                                  className="w-16 text-xs font-mono font-bold text-right px-2 py-1.5 rounded-lg border border-stroke dark:border-strokedark bg-slate-50 dark:bg-meta-4 text-black dark:text-white focus:border-primary outline-none"
+                                />
+                                <span className="text-[11px] font-mono font-bold text-gray-500">{lvl.uom}</span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <input
+                            type="number"
+                            min="0"
+                            step="any"
+                            value={val}
+                            onChange={e =>
+                              setActualConsumedMap(prev => ({
+                                ...prev,
+                                [idx]: parseFloat(e.target.value) || 0,
+                              }))
+                            }
+                            className="w-24 text-xs font-mono font-bold text-right px-2 py-1.5 rounded-lg border border-stroke dark:border-strokedark bg-slate-50 dark:bg-meta-4 text-black dark:text-white focus:border-primary outline-none"
+                          />
+                          <span className="text-[11px] font-mono font-bold text-gray-500 w-10">{mat.uom}</span>
+                        </div>
+                      )}
                     </div>
                   );
                 })}
