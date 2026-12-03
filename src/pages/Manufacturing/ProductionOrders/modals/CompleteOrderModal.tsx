@@ -342,13 +342,18 @@ export const CompleteOrderModal: React.FC<CompleteOrderModalProps> = ({
                     <div key={idx} className="py-2 flex items-center justify-between gap-3 flex-wrap">
                       <div className="min-w-0">
                         <span className="font-bold text-black dark:text-white block truncate">{mat.item_name}</span>
-                        <span className="text-[10px] text-gray-400">
+                        <span className="text-[10px] text-gray-400 block">
                           Planned:{' '}
                           {hasLoose && decomp
                             ? decomposeStockIntoChain(Number(mat.required_qty || 0), mat.uom, prodMeta).formattedText
                             : `${Number(Number(mat.required_qty || 0).toFixed(4)).toLocaleString()} ${mat.uom}`}
                           {(mat as any).source_warehouse ? ` • ${(mat as any).source_warehouse}` : ''}
                         </span>
+                        {val > Number(mat.required_qty || 0) + 1e-6 && (
+                          <span className="inline-flex items-center gap-1 mt-0.5 text-[10px] font-bold text-amber-600 dark:text-amber-400">
+                            <MdWarningAmber className="text-xs" /> Exceeds planned qty
+                          </span>
+                        )}
                       </div>
                       {hasLoose && decomp ? (
                         <div className="flex items-center gap-1.5 flex-wrap justify-end">
