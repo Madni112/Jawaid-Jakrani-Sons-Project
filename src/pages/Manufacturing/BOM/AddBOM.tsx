@@ -671,7 +671,7 @@ const AddBOM: React.FC = () => {
         finished_product_id: effectiveProductId,
         category: effectiveCategory,
         batch_quantity: Number(batchQuantity),
-        uom,
+        uom: batchUom || uom,
         raw_material_cost: calculations.rawMaterialCost,
         labor_cost: Number(laborCost) || 0,
         overhead_cost: Number(overheadCost) || 0,
