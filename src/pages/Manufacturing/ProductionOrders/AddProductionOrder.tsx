@@ -380,17 +380,31 @@ const AddProductionOrder: React.FC = () => {
     const prevQty = Number((Math.floor(k - 1e-9) * stepInBomUom).toFixed(10));
     const nextQty = Number((Math.ceil(k + 1e-9) * stepInBomUom).toFixed(10));
 
-    const results: Array<{ qty: number; label: string }> = [];
-    const formatQty = (q: number) => {
+    const results: Array<{ qty: number; label: string; tierMap: Record<string, number> }> = [];
+    const buildSuggestion = (q: number) => {
       if (finishedProductTiers.length > 0 && selectedFinishedProduct) {
         const bomFactor = getProductUomConversionFactor(selectedFinishedProduct, selectedBom.uom) || 1;
-        return decomposeStockIntoChain(q / bomFactor, selectedFinishedProduct.uom, selectedFinishedProduct).formattedText;
+        const decomp = decomposeStockIntoChain(q / bomFactor, selectedFinishedProduct.uom, selectedFinishedProduct);
+        const nonZero = decomp.parts.filter(p => Number(p.qty) > 0);
+        const tierMap: Record<string, number> = {};
+        nonZero.forEach(p => {
+          tierMap[String(p.uom).toUpperCase()] = Number(p.qty);
+        });
+        const label =
+          nonZero.length > 0
+            ? nonZero.map(p => `${Number(p.qty).toLocaleString()} ${p.uom}`).join(' + ')
+            : decomp.formattedText;
+        return { qty: q, label, tierMap };
       }
-      return `${Number(q.toFixed(4)).toLocaleString()} ${selectedBom.uom}`;
+      return {
+        qty: q,
+        label: `${Number(q.toFixed(4)).toLocaleString()} ${selectedBom.uom}`,
+        tierMap: { [String(selectedBom.uom).toUpperCase()]: q },
+      };
     };
 
-    if (prevQty > 0) results.push({ qty: prevQty, label: formatQty(prevQty) });
-    if (nextQty > 0 && nextQty !== prevQty) results.push({ qty: nextQty, label: formatQty(nextQty) });
+    if (prevQty > 0) results.push(buildSuggestion(prevQty));
+    if (nextQty > 0 && nextQty !== prevQty) results.push(buildSuggestion(nextQty));
     return results;
   }, [materialAvailability, selectedBom, selectedFinishedProduct, finishedProductTiers, targetQuantity]);
 
@@ -704,9 +718,7 @@ const AddProductionOrder: React.FC = () => {
                           type="button"
                           onClick={() => {
                             setTargetQuantity(s.qty);
-                            if (selectedBom?.uom) {
-                              setTargetTierQuantities({ [String(selectedBom.uom).toUpperCase()]: s.qty });
-                            }
+                            setTargetTierQuantities(s.tierMap);
                             setTargetGridKey(k => k + 1);
                           }}
                           className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 border border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-[10px] font-mono font-bold cursor-pointer transition"
