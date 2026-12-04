@@ -19,6 +19,7 @@ import { supabase } from '../../../Context/supabaseClient';
 import { bomService, BomHeader } from '../../../service/bomService';
 import { decomposeStockIntoChain, getProductUomConversionFactor } from '../../../utils/looseUomHelpers';
 import ChainedUomInputGrid from '../../../components/ChainedUomInputGrid';
+import { SearchableDropdown } from '../../../components/SearchableDropdown';
 import {
   fetchStockDataset,
   getWarehouseAvailableStock,
@@ -512,6 +513,7 @@ const AddProductionOrder: React.FC = () => {
                   </label>
                   {finishedProductTiers.length > 0 && selectedFinishedProduct ? (
                     <ChainedUomInputGrid
+                      key={`${selectedBomId}-${selectedBom?.uom || ''}`}
                       hideRates
                       primaryUom={String(selectedFinishedProduct.uom || selectedBom?.uom || 'PCS').toUpperCase()}
                       primaryQuantity={
