@@ -43,6 +43,7 @@ const AddProductionOrder: React.FC = () => {
   const [boms, setBoms] = useState<BomHeader[]>([]);
   const [catalogProducts, setCatalogProducts] = useState<any[]>([]);
   const [targetTierQuantities, setTargetTierQuantities] = useState<Record<string, number>>({});
+  const [targetGridKey, setTargetGridKey] = useState<number>(0);
   const [locations, setLocations] = useState<string[]>([]);
   const [stockDataset, setStockDataset] = useState<any>(null);
   const [allowNegativeStock, setAllowNegativeStock] = useState<boolean>(true);
@@ -327,6 +328,72 @@ const AddProductionOrder: React.FC = () => {
     });
   }, [scaledMaterials, materialWarehouses, stockDataset]);
 
+  const validBatchSuggestions = useMemo(() => {
+    const hasInvalid = materialAvailability.some(m => m.isBelowMinUnit || m.hasFractionalSmallest);
+    if (!hasInvalid || !selectedBom) return [];
+
+    const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+    const lcm = (a: number, b: number): number => (a === 0 || b === 0 ? 0 : Math.abs((a * b) / gcd(a, b)));
+
+    // Output product's smallest unit per 1 BOM unit
+    let outputSmallestPerBomUom = 1;
+    if (selectedFinishedProduct && finishedProductTiers.length > 0) {
+      const bomFactor = getProductUomConversionFactor(selectedFinishedProduct, selectedBom.uom) || 1;
+      const totalOutSmallest = finishedProductTiers.reduce((acc, t) => acc * t.ratio, 1);
+      outputSmallestPerBomUom = totalOutSmallest / bomFactor;
+    }
+
+    let stepInSmallestOut = 1;
+    for (const bomItem of selectedBom.items || []) {
+      let matSmallest = 1;
+      const multi = Array.isArray((bomItem as any).multi_loose_units) ? (bomItem as any).multi_loose_units : [];
+      if (multi.length > 0) {
+        multi.forEach((t: any) => {
+          const r = Number(t.ratio) || 0;
+          if (t.uom && r > 0) matSmallest *= r;
+        });
+      } else if (bomItem.loose_uom && Number(bomItem.loose_ratio || 0) > 0) {
+        matSmallest = Number(bomItem.loose_ratio);
+      }
+
+      const perSmallestOut = (Number(bomItem.quantity || 0) * matSmallest) / outputSmallestPerBomUom;
+      if (perSmallestOut <= 0) continue;
+
+      // Approximate denominator up to 10000
+      const scale = 10000;
+      const num = Math.round(perSmallestOut * scale);
+      const g = gcd(num, scale);
+      const den = scale / g;
+      if (den > 1 && den <= 10000) {
+        stepInSmallestOut = lcm(stepInSmallestOut, den);
+        if (stepInSmallestOut > 100000) {
+          stepInSmallestOut = 1;
+          break;
+        }
+      }
+    }
+
+    const stepInBomUom = stepInSmallestOut / outputSmallestPerBomUom;
+    if (!stepInBomUom || stepInBomUom <= 0) return [];
+
+    const k = targetQuantity / stepInBomUom;
+    const prevQty = Number((Math.floor(k - 1e-9) * stepInBomUom).toFixed(10));
+    const nextQty = Number((Math.ceil(k + 1e-9) * stepInBomUom).toFixed(10));
+
+    const results: Array<{ qty: number; label: string }> = [];
+    const formatQty = (q: number) => {
+      if (finishedProductTiers.length > 0 && selectedFinishedProduct) {
+        const bomFactor = getProductUomConversionFactor(selectedFinishedProduct, selectedBom.uom) || 1;
+        return decomposeStockIntoChain(q / bomFactor, selectedFinishedProduct.uom, selectedFinishedProduct).formattedText;
+      }
+      return `${Number(q.toFixed(4)).toLocaleString()} ${selectedBom.uom}`;
+    };
+
+    if (prevQty > 0) results.push({ qty: prevQty, label: formatQty(prevQty) });
+    if (nextQty > 0 && nextQty !== prevQty) results.push({ qty: nextQty, label: formatQty(nextQty) });
+    return results;
+  }, [materialAvailability, selectedBom, selectedFinishedProduct, finishedProductTiers, targetQuantity]);
+
   const handleOrderShortMaterials = () => {
     const shortItems = scaledMaterials
       .map((mat, idx) => {
@@ -595,7 +662,7 @@ const AddProductionOrder: React.FC = () => {
                   </label>
                   {finishedProductTiers.length > 0 && selectedFinishedProduct ? (
                     <ChainedUomInputGrid
-                      key={`${selectedBomId}-${selectedBom?.uom || ''}`}
+                      key={`${selectedBomId}-${selectedBom?.uom || ''}-${targetGridKey}`}
                       hideRates
                       primaryUom={String(selectedFinishedProduct.uom || selectedBom?.uom || 'PCS').toUpperCase()}
                       primaryQuantity={
@@ -626,6 +693,29 @@ const AddProductionOrder: React.FC = () => {
                   <p className="text-[10px] text-gray-500 mt-1">
                     Scaled: <strong>{scalingFactor.toFixed(2)}x</strong> base formula recipe
                   </p>
+                  {validBatchSuggestions.length > 0 && (
+                    <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
+                      <span className="text-[10px] font-bold text-rose-600 dark:text-rose-400">
+                        Valid batch sizes:
+                      </span>
+                      {validBatchSuggestions.map(s => (
+                        <button
+                          key={s.qty}
+                          type="button"
+                          onClick={() => {
+                            setTargetQuantity(s.qty);
+                            if (selectedBom?.uom) {
+                              setTargetTierQuantities({ [String(selectedBom.uom).toUpperCase()]: s.qty });
+                            }
+                            setTargetGridKey(k => k + 1);
+                          }}
+                          className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 border border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-[10px] font-mono font-bold cursor-pointer transition"
+                        >
+                          {s.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 <div>
