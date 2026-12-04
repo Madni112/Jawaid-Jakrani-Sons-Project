@@ -438,7 +438,7 @@ const AddProductionOrder: React.FC = () => {
                 {batchNumber}
               </span>
               <span className="text-xs font-bold text-gray-500 uppercase">
-                {isEditMode ? 'Modify Work Order' : 'Chemical FMCG Batch Run'}
+                {isEditMode ? 'Modify Work Order' : 'Production Batch Run'}
               </span>
             </div>
             <h1 className="text-xl font-black text-black dark:text-white tracking-tight mt-0.5">
@@ -448,9 +448,9 @@ const AddProductionOrder: React.FC = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column: BOM Recipe Selection, Batch Traceability & Materials */}
-        <div className="lg:col-span-2 space-y-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Left Column: BOM Recipe Selection & Batch Traceability */}
+        <div className="space-y-6">
           {/* Section 1: Recipe Selection */}
           <div className="bg-white dark:bg-boxdark rounded-2xl border border-stroke dark:border-strokedark p-6 shadow-default space-y-5">
             <div className="flex items-center gap-2 pb-3 border-b border-stroke dark:border-strokedark">
@@ -588,7 +588,7 @@ const AddProductionOrder: React.FC = () => {
                     placeholder="BATCH-YYYYMM-XXX"
                   />
                 </div>
-                <span className="text-[10px] text-gray-400 mt-1 block">Printed on bottles & carton labels</span>
+                <span className="text-[10px] text-gray-400 mt-1 block">Printed on product & carton labels</span>
               </div>
 
               <div>
@@ -783,7 +783,7 @@ const AddProductionOrder: React.FC = () => {
             <div className="space-y-3.5">
               <div>
                 <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
-                  Source Raw Material / Chemical Yard <span className="text-red-500">*</span>
+                  Default Source Warehouse <span className="text-red-500">*</span>
                 </label>
                 <select
                   value={sourceWarehouse}
@@ -794,7 +794,7 @@ const AddProductionOrder: React.FC = () => {
                     <option key={loc} value={loc}>{loc}</option>
                   ))}
                 </select>
-                <p className="text-[10px] text-gray-400 mt-1">Deducts chemicals, bottles & caps from here</p>
+                <p className="text-[10px] text-gray-400 mt-1">Default location for raw material deduction</p>
               </div>
 
               <div>
@@ -810,7 +810,7 @@ const AddProductionOrder: React.FC = () => {
                     <option key={loc} value={loc}>{loc}</option>
                   ))}
                 </select>
-                <p className="text-[10px] text-gray-400 mt-1">Finished bottles added to inventory here upon QC approval</p>
+                <p className="text-[10px] text-gray-400 mt-1">Finished goods added to inventory here upon QC approval</p>
               </div>
             </div>
           </div>
