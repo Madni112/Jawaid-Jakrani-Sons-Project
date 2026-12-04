@@ -278,14 +278,20 @@ const AddProductionOrder: React.FC = () => {
         loose_conversion_ratio: mat.loose_ratio,
         multi_loose_units: (mat as any).multi_loose_units,
       };
-      const requiredText = hasLooseInfo
-        ? decomposeStockIntoChain(mat.required_qty, mat.uom, prodMeta).formattedText
+      const decompReq = hasLooseInfo
+        ? decomposeStockIntoChain(mat.required_qty, mat.uom, prodMeta)
+        : null;
+      const requiredText = decompReq
+        ? decompReq.formattedText
         : `${Number(mat.required_qty.toFixed(4)).toLocaleString()} ${mat.uom}`;
+      const isBelowMinUnit = decompReq
+        ? decompReq.parts.every(p => Number(p.qty) === 0)
+        : mat.required_qty <= 0;
       const availableText = hasLooseInfo
         ? decomposeStockIntoChain(availQty, mat.uom, prodMeta).formattedText
         : `${Number(availQty.toFixed(4)).toLocaleString()} ${mat.uom}`;
       const isShort = availQty + 1e-10 < mat.required_qty;
-      return { availQty, requiredText, availableText, isShort, selectedWh };
+      return { availQty, requiredText, availableText, isShort, isBelowMinUnit, selectedWh };
     });
   }, [scaledMaterials, materialWarehouses, stockDataset]);
 
@@ -338,6 +344,14 @@ const AddProductionOrder: React.FC = () => {
       return;
     }
 
+    const belowMinList = scaledMaterials.filter((_, idx) => materialAvailability[idx]?.isBelowMinUnit);
+    if (belowMinList.length > 0) {
+      toast.error(
+        `Batch output is too small: "${belowMinList[0].item_name}" requires less than 1 unit of its smallest UOM. Please increase Target Batch Output.`
+      );
+      return;
+    }
+
     const chosenStatus = targetStatus || status;
     if (!bypassStockCheck) {
       const shortList = scaledMaterials
@@ -358,7 +372,15 @@ const AddProductionOrder: React.FC = () => {
 
     try {
       setSaving(true);
-      const chosenStatus = targetStatus || status;
+      const belowMinList = scaledMaterials.filter((_, idx) => materialAvailability[idx]?.isBelowMinUnit);
+    if (belowMinList.length > 0) {
+      toast.error(
+        `Batch output is too small: "${belowMinList[0].item_name}" requires less than 1 unit of its smallest UOM. Please increase Target Batch Output.`
+      );
+      return;
+    }
+
+    const chosenStatus = targetStatus || status;
 
       const orderPayload: ProductionOrder = {
         id: id || `wo-${Date.now()}`,
@@ -757,6 +779,11 @@ const AddProductionOrder: React.FC = () => {
                               </span>
                             );
                           })()}
+                          {availInfo?.isBelowMinUnit && (
+                            <span className="block text-[10px] text-rose-500 font-sans font-bold mt-0.5">
+                              &lt; 1 smallest unit (Increase Batch)
+                            </span>
+                          )}
                         </td>
                         <td className="py-3 px-3 text-center font-bold text-gray-500">
                           {mat.uom}
