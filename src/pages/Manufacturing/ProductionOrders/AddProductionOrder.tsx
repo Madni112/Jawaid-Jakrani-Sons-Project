@@ -466,20 +466,27 @@ const AddProductionOrder: React.FC = () => {
                   Production Recipe (BOM) <span className="text-red-500">*</span>
                 </label>
                 <SearchableDropdown
-                  value={selectedBomId}
+                  value={
+                    selectedBom
+                      ? `${selectedBom.bom_number} — ${selectedBom.finished_product_name} (${selectedBom.batch_quantity} ${selectedBom.uom}/batch)`
+                      : ''
+                  }
                   placeholder="Search or select a BOM recipe..."
-                  options={boms.map(bom => ({
-                    value: String(bom.id),
-                    label: `${bom.bom_number} — ${bom.finished_product_name} (${bom.batch_quantity} ${bom.uom}/batch)`
-                  }))}
+                  options={boms.map(
+                    bom => `${bom.bom_number} — ${bom.finished_product_name} (${bom.batch_quantity} ${bom.uom}/batch)`
+                  )}
                   onChange={val => {
-                    setSelectedBomId(val);
-                    const b = boms.find(x => String(x.id) === String(val));
+                    const b = boms.find(
+                      x => `${x.bom_number} — ${x.finished_product_name} (${x.batch_quantity} ${x.uom}/batch)` === val
+                    );
                     if (b) {
+                      setSelectedBomId(String(b.id));
                       const defQty = Number(b.batch_quantity) || 1;
                       const defUom = String(b.uom || 'PCS').trim().toUpperCase();
                       setTargetQuantity(defQty);
                       setTargetTierQuantities({ [defUom]: defQty });
+                    } else {
+                      setSelectedBomId('');
                     }
                   }}
                 />
