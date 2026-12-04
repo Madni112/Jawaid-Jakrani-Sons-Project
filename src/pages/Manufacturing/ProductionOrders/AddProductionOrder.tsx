@@ -287,11 +287,43 @@ const AddProductionOrder: React.FC = () => {
       const isBelowMinUnit = decompReq
         ? decompReq.parts.every(p => Number(p.qty) === 0)
         : mat.required_qty <= 0;
+
+      let totalSmallestPerBase = 1;
+      let smallestUom = String(mat.uom || 'PCS').toUpperCase();
+      if (hasLooseInfo) {
+        const multi = Array.isArray((mat as any).multi_loose_units) ? (mat as any).multi_loose_units : [];
+        if (multi.length > 0) {
+          multi.forEach((t: any) => {
+            const r = Number(t.ratio) || 0;
+            if (t.uom && r > 0) {
+              totalSmallestPerBase *= r;
+              smallestUom = String(t.uom).trim().toUpperCase();
+            }
+          });
+        } else if (mat.loose_uom && Number(mat.loose_ratio || 0) > 0) {
+          totalSmallestPerBase = Number(mat.loose_ratio);
+          smallestUom = String(mat.loose_uom).trim().toUpperCase();
+        }
+      }
+      const exactSmallest = mat.required_qty * totalSmallestPerBase;
+      const hasFractionalSmallest =
+        !isBelowMinUnit && Math.abs(exactSmallest - Math.round(exactSmallest)) > 1e-4;
+
       const availableText = hasLooseInfo
         ? decomposeStockIntoChain(availQty, mat.uom, prodMeta).formattedText
         : `${Number(availQty.toFixed(4)).toLocaleString()} ${mat.uom}`;
       const isShort = availQty + 1e-10 < mat.required_qty;
-      return { availQty, requiredText, availableText, isShort, isBelowMinUnit, selectedWh };
+      return {
+        availQty,
+        requiredText,
+        availableText,
+        isShort,
+        isBelowMinUnit,
+        hasFractionalSmallest,
+        exactSmallest,
+        smallestUom,
+        selectedWh
+      };
     });
   }, [scaledMaterials, materialWarehouses, stockDataset]);
 
@@ -352,6 +384,17 @@ const AddProductionOrder: React.FC = () => {
       return;
     }
 
+    const fracList = scaledMaterials
+      .map((mat, idx) => ({ mat, info: materialAvailability[idx] }))
+      .filter(x => x.info?.hasFractionalSmallest);
+    if (fracList.length > 0) {
+      const f = fracList[0];
+      toast.error(
+        `Fractional quantity not allowed: "${f.mat.item_name}" requires ${Number(f.info.exactSmallest.toFixed(2))} ${f.info.smallestUom}. Adjust Target Batch Output to a whole-unit multiple.`
+      );
+      return;
+    }
+
     const chosenStatus = targetStatus || status;
     if (!bypassStockCheck) {
       const shortList = scaledMaterials
@@ -376,6 +419,17 @@ const AddProductionOrder: React.FC = () => {
     if (belowMinList.length > 0) {
       toast.error(
         `Batch output is too small: "${belowMinList[0].item_name}" requires less than 1 unit of its smallest UOM. Please increase Target Batch Output.`
+      );
+      return;
+    }
+
+    const fracList = scaledMaterials
+      .map((mat, idx) => ({ mat, info: materialAvailability[idx] }))
+      .filter(x => x.info?.hasFractionalSmallest);
+    if (fracList.length > 0) {
+      const f = fracList[0];
+      toast.error(
+        `Fractional quantity not allowed: "${f.mat.item_name}" requires ${Number(f.info.exactSmallest.toFixed(2))} ${f.info.smallestUom}. Adjust Target Batch Output to a whole-unit multiple.`
       );
       return;
     }
@@ -782,6 +836,11 @@ const AddProductionOrder: React.FC = () => {
                           {availInfo?.isBelowMinUnit && (
                             <span className="block text-[10px] text-rose-500 font-sans font-bold mt-0.5">
                               &lt; 1 smallest unit (Increase Batch)
+                            </span>
+                          )}
+                          {availInfo?.hasFractionalSmallest && (
+                            <span className="block text-[10px] text-rose-500 font-sans font-bold mt-0.5">
+                              Fractional ({Number(availInfo.exactSmallest.toFixed(2))} {availInfo.smallestUom}) — adjust batch
                             </span>
                           )}
                         </td>
