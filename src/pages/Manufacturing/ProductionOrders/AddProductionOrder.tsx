@@ -143,10 +143,6 @@ const AddProductionOrder: React.FC = () => {
           ]);
           setOrderNumber(nextNo);
           setBatchNumber(nextBatch);
-          if (loadedBoms.length > 0) {
-            setSelectedBomId(loadedBoms[0].id);
-            setTargetQuantity(loadedBoms[0].batch_quantity || 1000);
-          }
         }
       } catch (err: any) {
         toast.error('Failed to initialize: ' + err.message);
@@ -469,21 +465,24 @@ const AddProductionOrder: React.FC = () => {
                 <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">
                   Production Recipe (BOM) <span className="text-red-500">*</span>
                 </label>
-                <select
+                <SearchableDropdown
                   value={selectedBomId}
-                  onChange={e => {
-                    setSelectedBomId(e.target.value);
-                    const b = boms.find(x => String(x.id) === String(e.target.value));
-                    if (b) setTargetQuantity(b.batch_quantity || 1000);
+                  placeholder="Search or select a BOM recipe..."
+                  options={boms.map(bom => ({
+                    value: String(bom.id),
+                    label: `${bom.bom_number} — ${bom.finished_product_name} (${bom.batch_quantity} ${bom.uom}/batch)`
+                  }))}
+                  onChange={val => {
+                    setSelectedBomId(val);
+                    const b = boms.find(x => String(x.id) === String(val));
+                    if (b) {
+                      const defQty = Number(b.batch_quantity) || 1;
+                      const defUom = String(b.uom || 'PCS').trim().toUpperCase();
+                      setTargetQuantity(defQty);
+                      setTargetTierQuantities({ [defUom]: defQty });
+                    }
                   }}
-                  className="w-full text-xs font-bold px-3 py-2.5 rounded-xl border border-stroke dark:border-strokedark bg-white dark:bg-boxdark text-black dark:text-white focus:border-emerald-500 focus:outline-hidden cursor-pointer"
-                >
-                  {boms.map(bom => (
-                    <option key={bom.id} value={bom.id}>
-                      {bom.bom_number} — {bom.finished_product_name} ({bom.batch_quantity} {bom.uom}/batch)
-                    </option>
-                  ))}
-                </select>
+                />
               </div>
 
               {selectedBom && (
