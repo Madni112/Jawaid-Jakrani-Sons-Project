@@ -34,7 +34,7 @@ export const SidebarBottomSection: React.FC<SidebarBottomSectionProps> = ({
             {userEmail ? userEmail.split('@')[0].toUpperCase() : 'MUHAMMAD SAAD'}
           </span>
           <span className="text-[9px] text-slate-500 dark:text-neutral-400 truncate uppercase tracking-wider font-semibold mt-0.5">
-            {brand.fullName || 'AL REHMAN BEDDING STORE'}
+            {brand.fullName || 'Jawaid Jakwani & Sons'}
           </span>
         </div>
         <div className="flex items-center gap-1 shrink-0">

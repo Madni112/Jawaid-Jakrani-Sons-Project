@@ -168,7 +168,7 @@ export const BasicStockReportPrint: React.FC = () => {
 
   const [loading, setLoading] = useState<boolean>(true);
   const [calcStockData, setCalcStockData] = useState<{ whMap: Map<string, Record<string, number>>; totMap: Map<string, number>; hasBalances: boolean }>({ whMap: new Map(), totMap: new Map(), hasBalances: false });
-  const [businessName, setBusinessName] = useState<string>('AL REHMAN BEDDING STORE');
+  const [businessName, setBusinessName] = useState<string>('Jawaid Jakwani & Sons');
   const [productsMaster, setProductsMaster] = useState<any[]>([]);
   const [stockMap, setStockMap] = useState<Map<string, any>>(new Map());
   const [warehouseStockMap, setWarehouseStockMap] = useState<Map<string, Record<string, number>>>(new Map());
