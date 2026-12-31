@@ -22,7 +22,7 @@ export function useSidebarTheme() {
   const [sidebarBehaviorMode, setSidebarBehaviorModeState] = useState<SidebarBehaviorMode>(getSidebarBehaviorMode());
   const [sidebarThemeMode, setSidebarThemeModeState] = useState<SidebarThemeMode>(getSidebarThemeMode());
   const [customSidebarBg, setCustomSidebarBg] = useState<string>(() => {
-    return typeof window !== 'undefined' ? localStorage.getItem('jakwani_sidebar_custom_bg') || '#FFFFFF' : '#FFFFFF';
+    return typeof window !== 'undefined' ? localStorage.getItem('jakwani_sidebar_custom_bg') || '' : '';
   });
   const [masterPreset, setMasterPreset] = useState<MasterThemePreset>(() => getMasterThemePreset());
   const [sidebarDesign, setSidebarDesign] = useState<'theme-1' | 'theme-2' | 'theme-3'>(() => getEffectiveSidebarDesign());
@@ -49,7 +49,7 @@ export function useSidebarTheme() {
   useEffect(() => {
     const updateTheme = () => {
       setSidebarThemeModeState(getSidebarThemeMode());
-      setCustomSidebarBg(localStorage.getItem('jakwani_sidebar_custom_bg') || '#FFFFFF');
+      setCustomSidebarBg(localStorage.getItem('jakwani_sidebar_custom_bg') || '');
     };
     window.addEventListener('jakwani_sidebar_theme_changed', updateTheme);
     window.addEventListener('jakwani_theme_suite_changed', updateTheme);
