@@ -167,7 +167,7 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
               openMenuId={openMenuId}
               setOpenMenuId={setOpenMenuId}
               getTenantPath={getTenantPath}
-              sidebarColor={isLightSidebar ? '#1E293B' : currentSidebarColor}
+              sidebarColor={isLightSidebar && currentSidebarColor.toLowerCase() === '#ffffff' ? '#1E293B' : currentSidebarColor}
               layoutMode={layoutMode}
               sidebarThemeMode={isLightSidebar ? 'light' : sidebarThemeMode}
               sidebarBehaviorMode={sidebarBehaviorMode}
@@ -190,7 +190,7 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
                 pathname === getTenantPath('/settings') || pathname === '/settings' ? 'font-bold shadow-xs' : ''
               } ${sidebarOpen ? 'px-3.5 justify-start' : 'justify-center mx-auto w-10 h-10 px-0'}`}
               style={{
-                color: isLightSidebar ? '#1E293B' : currentSidebarColor,
+                color: isLightSidebar && currentSidebarColor.toLowerCase() === '#ffffff' ? '#1E293B' : currentSidebarColor,
                 backgroundColor: pathname === getTenantPath('/settings') || pathname === '/settings' ? `${currentSidebarColor}20` : undefined,
               }}
               title={!sidebarOpen ? (isRTL ? 'سیٹنگز' : 'Settings') : undefined}
