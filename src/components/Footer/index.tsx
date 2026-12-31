@@ -153,7 +153,7 @@ const Footer: React.FC = () => {
         <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2 text-[11px]">
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/10 text-emerald-400 font-mono text-[10px] font-bold border border-white/5">
             <LuTerminal size={11} />
-            <span>ZAC_PORTAL</span>
+            <span>JJS_PORTAL</span>
           </span>
 
           <span className="font-extrabold text-white font-cinzel tracking-tight">
