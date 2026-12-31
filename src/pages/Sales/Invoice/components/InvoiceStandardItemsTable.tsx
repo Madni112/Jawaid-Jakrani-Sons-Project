@@ -92,7 +92,7 @@ export const InvoiceStandardItemsTable: React.FC<InvoiceStandardItemsTableProps>
                 <thead className="bg-gray-100 dark:bg-meta-4 text-[10px] font-black uppercase text-black dark:text-white border-b">
                   <tr>
                     <th className="p-2 w-8 text-center">S#</th>
-                    <th className="p-2 min-w-[240px]">Product (Name / Code)</th>
+                    <th className="p-2 min-w-[240px]">Product Title / Code</th>
                     <th className="p-2 w-44">Warehouse Zone Source</th>
                     <th className="p-2 w-32 text-center bg-emerald-50/50 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-400 font-bold">Available Stock</th>
                     <th className="p-2 min-w-[300px] text-center">Quantity (UOM)</th>
