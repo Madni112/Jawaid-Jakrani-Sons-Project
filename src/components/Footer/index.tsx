@@ -145,7 +145,7 @@ const Footer: React.FC = () => {
   // ══════════════════════════════════════════════════════════════════════
   return (
     <footer
-      className={`print:hidden ${containerClasses} bg-[#161618]/95 backdrop-blur-xl px-4 py-3 md:px-6 2xl:px-8 transition-all duration-200 text-xs text-slate-200 relative z-20`}
+      className={`print:hidden ${containerClasses} bg-white text-slate-700 border-t border-slate-200 dark:bg-boxdark dark:text-bodydark dark:border-strokedark backdrop-blur-xl px-4 py-3 md:px-6 2xl:px-8 transition-all duration-200 text-xs relative z-20`}
     >
       <div className="mx-auto flex flex-col lg:flex-row items-center justify-between gap-3">
         
