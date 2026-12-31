@@ -167,7 +167,7 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
               openMenuId={openMenuId}
               setOpenMenuId={setOpenMenuId}
               getTenantPath={getTenantPath}
-              sidebarColor={currentSidebarColor}
+              sidebarColor={isLightSidebar ? '#1E293B' : currentSidebarColor}
               layoutMode={layoutMode}
               sidebarThemeMode={isLightSidebar ? 'light' : sidebarThemeMode}
               sidebarBehaviorMode={sidebarBehaviorMode}
