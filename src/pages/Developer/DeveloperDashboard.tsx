@@ -90,7 +90,7 @@ export interface PermissionNode {
 export const PERMISSION_TREE: PermissionNode[] = [
   {
     id: 'dashboards',
-    label: 'Home & Core Dashboards',
+    label: 'Dashboard',
     children: [
       { id: '/', label: 'Home (Operations & Quick Launchpad)' },
       { id: '/dashboard', label: 'Executive BI & Deep Analytics' },
@@ -100,7 +100,7 @@ export const PERMISSION_TREE: PermissionNode[] = [
   },
   {
     id: 'crm',
-    label: 'CRM & Customer Inquiries',
+    label: 'CRM',
     children: [
       { id: '/crm/leads', label: 'Leads & Demand Capture' },
       { id: '/crm/quotations', label: 'Quotations' },
@@ -113,7 +113,7 @@ export const PERMISSION_TREE: PermissionNode[] = [
   },
   {
     id: 'sales',
-    label: 'Sales Operations',
+    label: 'Sales',
     children: [
       { id: '/Sales/Invoice/List', label: 'Sales Invoices' },
       { id: '/sales/orders', label: 'Sales Orders' },
@@ -127,7 +127,7 @@ export const PERMISSION_TREE: PermissionNode[] = [
   },
   {
     id: 'purchase',
-    label: 'Purchase & Vendor Procurement',
+    label: 'Purchase',
     children: [
       { id: '/Purchase/Purchases/List', label: 'Supplier Purchases (PO & Invoices)' },
       { id: '/purchase/orders', label: 'Purchase Orders' },
@@ -143,17 +143,17 @@ export const PERMISSION_TREE: PermissionNode[] = [
   },
   {
     id: 'pos',
-    label: 'POS (Point of Sale)',
+    label: 'Point of Sale (POS)',
     children: [
-      { id: '/pos/terminal', label: 'POS Terminal' },
-      { id: '/pos/register', label: 'POS Shift Register' },
-      { id: '/pos/hold-orders', label: 'Hold Orders Queue' },
-      { id: '/pos/barcode-generator', label: 'Barcode Generator' },
+      { id: '/pos/terminals', label: 'Register Terminals & Counters' },
+      { id: '/pos/orders', label: 'POS Orders & Receipts' },
+      { id: '/pos/shifts', label: 'Cash Drawer / Shifts' },
+      { id: '/pos/catalog', label: 'POS Store Catalog' },
     ],
   },
   {
     id: 'inventory',
-    label: 'Inventory, Stock & Warehouses',
+    label: 'Inventory',
     children: [
       { id: '/inventory/warehouse-terminal', label: 'Warehouse Terminal' },
       { id: '/Administration/Products/List', label: 'Item Master / Products' },
@@ -169,8 +169,16 @@ export const PERMISSION_TREE: PermissionNode[] = [
     ],
   },
   {
+    id: 'manufacturing',
+    label: 'Manufacturing',
+    children: [
+      { id: '/Manufacturing/list', label: 'Bill of Materials (BOM)' },
+      { id: '/Manufacturing/production-orders', label: 'Production Orders (Work Orders)' },
+    ],
+  },
+  {
     id: 'accounts',
-    label: 'Accounts & Finance',
+    label: 'Accounts',
     children: [
       { id: '/Registration/Chart-of-Account/List', label: 'Chart of Accounts' },
       { id: '/Registration/Vouchers/List', label: 'Financial Vouchers' },
@@ -183,7 +191,7 @@ export const PERMISSION_TREE: PermissionNode[] = [
   },
   {
     id: 'locations_group',
-    label: 'Locations & Logistics',
+    label: 'Locations',
     children: [
       { id: '/Administration/Locations/List', label: 'Assigned Locations / Warehouses' },
       { id: '/Administration/StockTransfer/List', label: 'Inter-Warehouse Stock Transfers' },
@@ -194,12 +202,10 @@ export const PERMISSION_TREE: PermissionNode[] = [
   },
   {
     id: 'administration',
-    label: 'Classification & Settings',
+    label: 'Administration',
     children: [
       { id: '/Administration/Categories/List', label: 'Categories' },
       { id: '/administration/subcategories', label: 'Sub-Categories' },
-      { id: '/Administration/Surface-Finish', label: 'Brand' },
-      { id: '/administration/tile-dimensions', label: 'Tile Dimensions Matrix' },
       { id: '/Administration/UOM/List', label: 'Units of Measure (UOM)' },
       { id: '/administration/drivers', label: 'Drivers & Fleet Directory' },
       { id: '/company', label: 'Company Profile' },
@@ -207,7 +213,7 @@ export const PERMISSION_TREE: PermissionNode[] = [
   },
   {
     id: 'reports',
-    label: 'Reports & Analytics',
+    label: 'Reports',
     children: [
       { id: '/Reports/Reports-Dashboard', label: 'Reports Dashboard' },
       { id: '/Reports/Sales-Report', label: 'Sales Reports' },
@@ -220,7 +226,7 @@ export const PERMISSION_TREE: PermissionNode[] = [
   },
   {
     id: 'hr',
-    label: 'Human Resources (HR)',
+    label: 'Human Resources',
     children: [
       { id: '/Human-Resources/Employees', label: 'Employees Directory' },
       { id: '/Human-Resources/Attendance', label: 'Daily Attendance Sheet' },
@@ -293,6 +299,8 @@ const PermissionTreeEditor: React.FC<{
   availableLocations?: any[];
 }> = ({ selectedIds, onChange, allowedLocations = [], onLocationsChange, availableLocations = [] }) => {
   const [openLocationPill, setOpenLocationPill] = useState<Record<string, boolean>>({});
+  const [activeGroupId, setActiveGroupId] = useState<string>(PERMISSION_TREE[0]?.id || 'dashboards');
+  const [searchQuery, setSearchQuery] = useState<string>('');
   const [expandedNodes, setExpandedNodes] = useState<Record<string, boolean>>({
     dashboards: true,
     crm: true,
@@ -383,11 +391,92 @@ const PermissionTreeEditor: React.FC<{
     onChange(nextIds);
   };
 
+  const q = searchQuery.trim().toLowerCase();
+  const visibleNodes = q
+    ? PERMISSION_TREE.map(node => {
+        const nodeMatches = node.label.toLowerCase().includes(q);
+        const matchedChildren = (node.children || []).filter(c => c.label.toLowerCase().includes(q));
+        if (nodeMatches) return node;
+        if (matchedChildren.length > 0) return { ...node, children: matchedChildren };
+        return null;
+      }).filter(Boolean) as PermissionNode[]
+    : PERMISSION_TREE.filter(node => node.id === activeGroupId);
+
   return (
-    <div className="space-y-3 max-h-[520px] overflow-y-auto pr-1">
-      {PERMISSION_TREE.map(node => {
-        const hasChildren = Boolean(node.children && node.children.length > 0);
-        const isExpanded = expandedNodes[node.id];
+    <div className="space-y-3">
+      {/* SEARCH BAR */}
+      <div className="relative">
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={e => setSearchQuery(e.target.value)}
+          placeholder="Search modules or pages (e.g. Sales, Invoice, Stock)..."
+          className="w-full rounded-xl border border-stroke dark:border-strokedark bg-white dark:bg-boxdark px-3.5 py-2 pr-8 text-xs text-black dark:text-white placeholder-gray-400 focus:border-primary focus:outline-none"
+        />
+        {searchQuery && (
+          <button
+            type="button"
+            onClick={() => setSearchQuery('')}
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-400 hover:text-black dark:hover:text-white cursor-pointer"
+          >
+            ✕
+          </button>
+        )}
+      </div>
+
+      {/* SPLIT-PANE LAYOUT */}
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+        {/* LEFT PANE: MODULE LIST */}
+        <div className="md:col-span-4 space-y-1">
+          {PERMISSION_TREE.map(node => {
+            const childIds = (node.children || []).map(c => c.id);
+            const activeCount = childIds.length > 0
+              ? childIds.filter(id => getModulePermissions(selectedIds, id).hasAccess).length
+              : (getModulePermissions(selectedIds, node.id).hasAccess ? 1 : 0);
+            const totalCount = childIds.length > 0 ? childIds.length : 1;
+            const isSelected = !q && activeGroupId === node.id;
+
+            return (
+              <button
+                key={node.id}
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setActiveGroupId(node.id);
+                }}
+                className={`w-full text-left px-3 py-2 rounded-xl border text-xs font-semibold flex items-center justify-between gap-2 transition cursor-pointer ${
+                  isSelected
+                    ? 'bg-primary text-white border-primary shadow-xs'
+                    : 'bg-white dark:bg-boxdark border-stroke dark:border-strokedark text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-meta-4/50'
+                }`}
+              >
+                <span className="truncate">{node.label}</span>
+                <span
+                  className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono shrink-0 ${
+                    isSelected
+                      ? 'bg-white/20 text-white'
+                      : activeCount > 0
+                      ? 'bg-primary/10 text-primary'
+                      : 'bg-gray-100 dark:bg-meta-4 text-gray-500'
+                  }`}
+                >
+                  {activeCount}/{totalCount}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* RIGHT PANE: SELECTED MODULE OR SEARCH RESULTS */}
+        <div className="md:col-span-8 space-y-3">
+          {visibleNodes.length === 0 && (
+            <div className="p-6 text-center text-xs text-gray-400 rounded-xl border border-dashed border-stroke dark:border-strokedark">
+              No modules or pages match "{searchQuery}".
+            </div>
+          )}
+          {visibleNodes.map(node => {
+            const hasChildren = Boolean(node.children && node.children.length > 0);
+            const isExpanded = q ? true : (expandedNodes[node.id] ?? true);
 
         if (!hasChildren) {
           const perm = getModulePermissions(selectedIds, node.id);
@@ -429,21 +518,12 @@ const PermissionTreeEditor: React.FC<{
           >
             {/* PARENT CATEGORY HEADER */}
             <div className="p-3 bg-gray-100 dark:bg-meta-4/40 flex items-center justify-between border-b border-stroke dark:border-strokedark">
-              <button
-                type="button"
-                onClick={() => toggleExpand(node.id)}
-                className="flex items-center gap-2 text-xs font-bold text-black dark:text-white hover:text-emerald-600 transition cursor-pointer"
-              >
-                {isExpanded ? (
-                  <MdKeyboardArrowDown className="text-lg text-gray-500" />
-                ) : (
-                  <MdKeyboardArrowRight className="text-lg text-gray-500" />
-                )}
+              <div className="flex items-center gap-2 text-xs font-bold text-black dark:text-white">
                 <span>{node.label}</span>
                 <span className="text-[10px] bg-gray-200 dark:bg-meta-4 text-gray-700 dark:text-gray-300 px-2 py-0.5 rounded-full font-mono">
                   {activeChildrenCount} / {totalChildren} active
                 </span>
-              </button>
+              </div>
 
               <button
                 type="button"
@@ -480,7 +560,7 @@ const PermissionTreeEditor: React.FC<{
                         key={child.id}
                         className={`p-2.5 rounded-xl border transition flex items-center justify-between gap-3 ${
                           perm.hasAccess
-                            ? 'bg-emerald-50/70 dark:bg-emerald-950/20 border-emerald-300/80 dark:border-emerald-800/60'
+                            ? 'bg-slate-50/80 dark:bg-slate-900/40 border-slate-300 dark:border-slate-700'
                             : 'bg-white dark:bg-boxdark border-stroke dark:border-strokedark'
                         }`}
                       >
@@ -523,12 +603,8 @@ const PermissionTreeEditor: React.FC<{
                     <div
                       key={child.id}
                       className={`p-2.5 rounded-xl border transition space-y-2 ${
-                        perm.level === 'full'
-                          ? 'bg-emerald-50/40 dark:bg-emerald-950/15 border-emerald-300/80 dark:border-emerald-800/60'
-                          : perm.level === 'view'
-                          ? 'bg-sky-50/40 dark:bg-sky-950/15 border-sky-300/80 dark:border-sky-800/60'
-                          : perm.level === 'custom'
-                          ? 'bg-amber-50/40 dark:bg-amber-950/15 border-amber-300/80 dark:border-amber-800/60'
+                        perm.level !== 'none'
+                          ? 'bg-slate-50/80 dark:bg-slate-900/40 border-slate-300 dark:border-slate-700'
                           : 'bg-white dark:bg-boxdark border-stroke dark:border-strokedark'
                       }`}
                     >
@@ -752,6 +828,8 @@ const PermissionTreeEditor: React.FC<{
           </div>
         );
       })}
+        </div>
+      </div>
     </div>
   );
 };
@@ -821,7 +899,7 @@ const DeveloperDashboard: React.FC = () => {
       const roleModules = ROLE_PRESETS[assignLoginRole]?.modules || ROLE_PRESETS['Salesman'].modules;
 
       const secondaryAuthClient = createClient(
-        import.meta.env.VITE_SUPABASE_URL || 'https://niwzgfouutangmdskqql.supabase.co',
+        import.meta.env.VITE_SUPABASE_URL || 'https://apijjs.noorhorizontechnologies.com',
         import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_2xSHcWIOC9vRjSxv-QtjOA_AbHygGKl',
         { auth: { persistSession: false, autoRefreshToken: false } }
       );
@@ -1126,7 +1204,7 @@ const DeveloperDashboard: React.FC = () => {
     try {
       setPwUpdating(true);
       const secondaryAuthClient = createClient(
-        import.meta.env.VITE_SUPABASE_URL || 'https://niwzgfouutangmdskqql.supabase.co',
+        import.meta.env.VITE_SUPABASE_URL || 'https://apijjs.noorhorizontechnologies.com',
         import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_2xSHcWIOC9vRjSxv-QtjOA_AbHygGKl',
         { auth: { persistSession: false, autoRefreshToken: false } }
       );
@@ -1246,13 +1324,27 @@ const DeveloperDashboard: React.FC = () => {
     }
   };
 
+  const getPresetModules = (presetKey: string): string[] => {
+    if (presetKey === 'Super Admin') {
+      const allIds: string[] = [];
+      PERMISSION_TREE.forEach(node => {
+        allIds.push(node.id);
+        if (node.children) {
+          node.children.forEach(c => allIds.push(c.id));
+        }
+      });
+      return Array.from(new Set(allIds));
+    }
+    return ROLE_PRESETS[presetKey]?.modules || [];
+  };
+
   const applyRolePresetToNew = (presetKey: string) => {
     const preset = ROLE_PRESETS[presetKey];
     if (preset) {
       setNewEmployee(prev => ({
         ...prev,
         role: presetKey,
-        modules: preset.modules,
+        modules: getPresetModules(presetKey),
       }));
       toast.success(`Loaded "${preset.name}" permission template`);
     }
@@ -1262,7 +1354,7 @@ const DeveloperDashboard: React.FC = () => {
     const preset = ROLE_PRESETS[presetKey];
     if (preset) {
       setEditRole(presetKey);
-      setEditModules(preset.modules);
+      setEditModules(getPresetModules(presetKey));
       toast.success(`Applied "${preset.name}" permissions`);
     }
   };
@@ -1281,7 +1373,7 @@ const DeveloperDashboard: React.FC = () => {
       // 1. Create User in Supabase Auth with allowed modules and role
       // Create a secondary client so we don't log out the active session
       const secondaryAuthClient = createClient(
-        import.meta.env.VITE_SUPABASE_URL || 'https://niwzgfouutangmdskqql.supabase.co',
+        import.meta.env.VITE_SUPABASE_URL || 'https://apijjs.noorhorizontechnologies.com',
         import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_2xSHcWIOC9vRjSxv-QtjOA_AbHygGKl',
         { auth: { persistSession: false, autoRefreshToken: false } }
       );
