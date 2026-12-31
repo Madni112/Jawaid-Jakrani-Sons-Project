@@ -454,7 +454,7 @@ export const ThemeTab: React.FC<ThemeTabProps> = ({ isRTL = false }) => {
     if (sLayout === 'classic' && nLayout === 'classic' && (accent === '#800020' || sTheme === 'charcoal' || customBg === '#1A1A1A')) {
       return 'nht-2';
     }
-    if (sLayout === 'floating' && nLayout === 'floating' && (accent === '#06B6D4' || !customBg)) {
+    if (sLayout === 'floating' && nLayout === 'floating' && (accent === '#4F46E5' || !customBg)) {
       return 'nht-1';
     }
     return 'custom';
@@ -468,8 +468,52 @@ export const ThemeTab: React.FC<ThemeTabProps> = ({ isRTL = false }) => {
     }
   };
 
-  const handleApplyMasterPreset = (preset: 'nht-1' | 'nht-2') => {
-    if (preset === 'nht-1') {
+  const handleApplyMasterPreset = (preset: 'nht-1' | 'nht-2' | 'nht-3') => {
+    if (preset === 'nht-3') {
+      // Classic by default for both Sidebar & Navbar on NHT Theme 3
+      setSidebarLayout('classic');
+      setSidebarLayoutMode('classic');
+      setNavbarLayout('classic');
+      setNavbarLayoutMode('classic');
+      setFooterLayout('classic');
+
+      // Select Theme 3 Design for Sidebar, Navbar & Footer
+      setSidebarDesignMode('theme-3');
+      setSidebarDesign('theme-3');
+      setNavbarDesignMode('theme-3');
+      setNavbarDesign('theme-3');
+      setFooterDesignMode('theme-3');
+      setFooterDesign('theme-3');
+
+      // Clean Light Sidebar + Navbar
+      setSidebarThemeMode('light');
+      setSidebarThemeModeState('light');
+      localStorage.setItem('jakwani_sidebar_custom_bg', '#FFFFFF');
+      setSidebarCustomBg('#FFFFFF');
+
+      applyAccentColor('#4F46E5');
+      setSelectedAccentColor('#4F46E5');
+      setAppliedAccentColor('#4F46E5');
+      setCustomAccentHex('4F46E5');
+
+      const safe = getSafeSidebarColor('#1E293B');
+      setSelectedSidebarColor(safe.safeColor);
+      setAppliedSidebarColor(safe.safeColor);
+      applySidebarColor(safe.safeColor);
+      setCustomSidebarHex('1E293B');
+
+      setMasterThemePreset('nht-3' as any);
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('jakwani_master_theme_preset', 'nht-3');
+        localStorage.setItem('jakwani_base_master_theme', 'nht-3');
+        window.dispatchEvent(new Event('jakwani_master_theme_preset_changed'));
+      }
+
+      toast.success(
+        isRTL ? '☀️ NHT تھیم 3 (کلین لائٹ) فعال ہو گئی!' : '☀️ NHT Theme 3 (Clean Light) activated!',
+        { id: 'master-theme-toast' }
+      );
+    } else if (preset === 'nht-1') {
       // 1. Layout Geometries: Floating for Theme 1
       setSidebarLayout('floating');
       setSidebarLayoutMode('floating');
@@ -487,10 +531,10 @@ export const ThemeTab: React.FC<ThemeTabProps> = ({ isRTL = false }) => {
       setFooterDesignMode('theme-1');
 
       // 3. Cyber Teal / Cyan Theme 1 Accents
-      applyAccentColor('#06B6D4');
-      setSelectedAccentColor('#06B6D4');
-      setAppliedAccentColor('#06B6D4');
-      setCustomAccentHex('06B6D4');
+      applyAccentColor('#4F46E5');
+      setSelectedAccentColor('#4F46E5');
+      setAppliedAccentColor('#4F46E5');
+      setCustomAccentHex('4F46E5');
 
       setSidebarThemeMode('dark');
       setSidebarThemeModeState('dark');
@@ -774,9 +818,9 @@ export const ThemeTab: React.FC<ThemeTabProps> = ({ isRTL = false }) => {
   const [navbarDesign, setNavbarDesign] = useState<ComponentDesignMode>(() => getNavbarDesignMode());
   const [footerDesign, setFooterDesign] = useState<ComponentDesignMode>(() => getFooterDesignMode());
 
-  const effectiveSidebarDesign = sidebarDesign === 'theme-1' ? 'theme-1' : sidebarDesign === 'theme-2' ? 'theme-2' : (masterThemePreset === 'nht-2' ? 'theme-2' : 'theme-1');
-  const effectiveNavbarDesign = navbarDesign === 'theme-1' ? 'theme-1' : navbarDesign === 'theme-2' ? 'theme-2' : (masterThemePreset === 'nht-2' ? 'theme-2' : 'theme-1');
-  const effectiveFooterDesign = footerDesign === 'theme-1' ? 'theme-1' : footerDesign === 'theme-2' ? 'theme-2' : (masterThemePreset === 'nht-2' ? 'theme-2' : 'theme-1');
+  const effectiveSidebarDesign = sidebarDesign === 'theme-1' ? 'theme-1' : sidebarDesign === 'theme-2' ? 'theme-2' : sidebarDesign === 'theme-3' ? 'theme-3' : (masterThemePreset === 'nht-2' ? 'theme-2' : (masterThemePreset as string) === 'nht-3' ? 'theme-3' : 'theme-1');
+  const effectiveNavbarDesign = navbarDesign === 'theme-1' ? 'theme-1' : navbarDesign === 'theme-2' ? 'theme-2' : navbarDesign === 'theme-3' ? 'theme-3' : (masterThemePreset === 'nht-2' ? 'theme-2' : (masterThemePreset as string) === 'nht-3' ? 'theme-3' : 'theme-1');
+  const effectiveFooterDesign = footerDesign === 'theme-1' ? 'theme-1' : footerDesign === 'theme-2' ? 'theme-2' : footerDesign === 'theme-3' ? 'theme-3' : (masterThemePreset === 'nht-2' ? 'theme-2' : (masterThemePreset as string) === 'nht-3' ? 'theme-3' : 'theme-1');
 
   const handleSetReportLayout = (mode: ReportLayoutMode) => {
     setReportLayout(mode);
@@ -943,7 +987,7 @@ export const ThemeTab: React.FC<ThemeTabProps> = ({ isRTL = false }) => {
                   <div className="flex items-center gap-3">
                     <div className="hidden lg:flex items-center gap-2">
                       <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 uppercase">
-                        Theme: {masterThemePreset === 'nht-1' ? 'NHT 1' : masterThemePreset === 'nht-2' ? 'NHT 2' : 'Custom'}
+                        Theme: {masterThemePreset === 'nht-1' ? 'NHT 1' : masterThemePreset === 'nht-2' ? 'NHT 2' : (masterThemePreset as string) === 'nht-3' ? 'NHT 3' : 'Custom'}
                       </span>
                       <span
                         className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md border text-white shadow-2xs"
@@ -1050,10 +1094,10 @@ export const ThemeTab: React.FC<ThemeTabProps> = ({ isRTL = false }) => {
                                   style={{ backgroundColor: selectedAccentColor }}
                                   onClick={() => setSidebarPreviewMode(sidebarPreviewMode === 'opened' ? 'closed' : 'opened')}
                                   title="Toggle expanded/compact view"
-                                >J.J.S</div>
+                                >ARB</div>
                                 <div className="min-w-0 flex-1">
                                   <div className="text-xs font-black tracking-wide truncate">
-                                    {brand.brandWord1 && brand.brandWord2 ? `${brand.brandWord1} ${brand.brandWord2}` : 'Jawaid Jakwani & Sons'}
+                                    {brand.brandWord1 && brand.brandWord2 ? `${brand.brandWord1} ${brand.brandWord2}` : 'AL REHMAN BEDDING STORE'}
                                   </div>
                                   <div className="text-[10px] uppercase font-bold tracking-wider" style={{ color: sidebarSubTextColor }}>
                                     {brand.brandSuffix || 'COMPANY'}
@@ -1070,7 +1114,7 @@ export const ThemeTab: React.FC<ThemeTabProps> = ({ isRTL = false }) => {
                                   style={{ backgroundColor: selectedAccentColor }}
                                   onClick={() => setSidebarPreviewMode('opened')}
                                   title="Click to expand sidebar"
-                                >J.J.S</div>
+                                >ARB</div>
                               </div>
                             )}
 
@@ -1571,7 +1615,7 @@ export const ThemeTab: React.FC<ThemeTabProps> = ({ isRTL = false }) => {
                                   title="Portal Active indicator"
                                 />
                                 <span className="text-xs font-black tracking-tight text-slate-800 dark:text-slate-100 hidden sm:inline">
-                                  {portalCode || 'J.J.S'} • Portal Active
+                                  {portalCode || 'ARB'} • Portal Active
                                 </span>
                                 <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
                                   Theme Studio
@@ -1672,12 +1716,14 @@ export const ThemeTab: React.FC<ThemeTabProps> = ({ isRTL = false }) => {
                                   <div className="flex items-center gap-2">
                                     <span className={`text-xs font-mono font-bold px-3 py-1 rounded-full uppercase tracking-wider ${
                                       masterThemePreset === 'nht-1'
-                                        ? 'bg-cyan-100 dark:bg-cyan-950/80 text-cyan-800 dark:text-cyan-200 border border-cyan-300 dark:border-cyan-800'
+                                        ? 'bg-indigo-100 dark:bg-indigo-950/80 text-indigo-800 dark:text-indigo-200 border border-indigo-300 dark:border-indigo-800'
                                         : masterThemePreset === 'nht-2'
                                         ? 'bg-rose-100 dark:bg-rose-950/80 text-rose-900 dark:text-rose-200 border border-rose-300 dark:border-rose-800'
+                                        : (masterThemePreset as string) === 'nht-3'
+                                        ? 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700'
                                         : 'bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-200 border border-amber-300 dark:border-amber-800'
                                     }`}>
-                                      {masterThemePreset === 'nht-1' ? 'NHT Theme 1 Active' : masterThemePreset === 'nht-2' ? 'NHT Theme 2 Active' : 'Custom Active'}
+                                      {masterThemePreset === 'nht-1' ? 'NHT Theme 1 Active' : masterThemePreset === 'nht-2' ? 'NHT Theme 2 Active' : (masterThemePreset as string) === 'nht-3' ? 'NHT Theme 3 Active' : 'Custom Active'}
                                     </span>
                                   </div>
                                 </div>
@@ -1689,20 +1735,20 @@ export const ThemeTab: React.FC<ThemeTabProps> = ({ isRTL = false }) => {
                                     onClick={() => handleApplyMasterPreset('nht-1')}
                                     className={`group relative rounded-2xl border-2 transition-all duration-200 cursor-pointer p-4 flex flex-col justify-between overflow-hidden shadow-sm hover:shadow-md ${
                                       masterThemePreset === 'nht-1'
-                                        ? 'border-cyan-500 bg-cyan-50/40 dark:bg-cyan-950/20 ring-2 ring-cyan-500/20'
-                                        : 'border-slate-200 dark:border-slate-800 hover:border-cyan-300 dark:hover:border-cyan-800 bg-white dark:bg-slate-900/60'
+                                        ? 'border-indigo-500 bg-indigo-50/40 dark:bg-indigo-950/20 ring-2 ring-indigo-500/20'
+                                        : 'border-slate-200 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-800 bg-white dark:bg-slate-900/60'
                                     }`}
                                   >
                                     <div>
                                       {/* Header row */}
                                       <div className="flex items-center justify-between mb-3">
                                         <div className="flex items-center gap-2">
-                                          <span className="w-3 h-3 rounded-full bg-cyan-400 shadow-xs" />
+                                          <span className="w-3 h-3 rounded-full bg-indigo-400 shadow-xs" />
                                           <h5 className="text-sm font-bold text-slate-900 dark:text-white">
                                             NHT Theme 1
                                           </h5>
                                         </div>
-                                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-100 dark:bg-cyan-950 text-cyan-700 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-800 uppercase tracking-wider">
+                                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 uppercase tracking-wider">
                                           Modern Floating
                                         </span>
                                       </div>
@@ -1723,11 +1769,11 @@ export const ThemeTab: React.FC<ThemeTabProps> = ({ isRTL = false }) => {
                                             <div className="space-y-1.5">
                                               {/* Brand Pill */}
                                               <div className="flex items-center gap-1.5 pb-1 border-b border-slate-700/60">
-                                                <div className="w-3.5 h-3.5 rounded-md bg-cyan-500 shadow-xs shrink-0" />
+                                                <div className="w-3.5 h-3.5 rounded-md bg-indigo-500 shadow-xs shrink-0" />
                                                 <div className="w-8 h-1.5 rounded bg-slate-600" />
                                               </div>
-                                              {/* Active item (Cyan Pill) */}
-                                              <div className="w-full h-3 rounded-md bg-cyan-500/90 flex items-center px-1 gap-1">
+                                              {/* Active item (Indigo Pill) */}
+                                              <div className="w-full h-3 rounded-md bg-indigo-500/90 flex items-center px-1 gap-1">
                                                 <div className="w-1.5 h-1.5 rounded-full bg-white" />
                                                 <div className="w-6 h-1 rounded bg-white/90" />
                                               </div>
@@ -1753,10 +1799,10 @@ export const ThemeTab: React.FC<ThemeTabProps> = ({ isRTL = false }) => {
                                             {/* Floating Navbar */}
                                             <div className="h-5 rounded-lg bg-slate-800/80 border border-slate-700/60 flex items-center justify-between px-2">
                                               <div className="flex items-center gap-1.5">
-                                                <div className="w-2 h-2 rounded bg-cyan-400" />
+                                                <div className="w-2 h-2 rounded bg-indigo-400" />
                                                 <div className="w-12 h-1.5 rounded bg-slate-600" />
                                               </div>
-                                              <div className="w-8 h-2 rounded-full bg-cyan-500/80" />
+                                              <div className="w-8 h-2 rounded-full bg-indigo-500/80" />
                                             </div>
 
                                             {/* Content cards */}
@@ -1764,7 +1810,7 @@ export const ThemeTab: React.FC<ThemeTabProps> = ({ isRTL = false }) => {
                                               <div className="grid grid-cols-2 gap-1.5">
                                                 <div className="p-1.5 rounded-md bg-slate-800 border border-slate-700/60 space-y-1">
                                                   <div className="w-6 h-1 rounded bg-slate-500" />
-                                                  <div className="w-10 h-2 rounded bg-cyan-400 font-bold" />
+                                                  <div className="w-10 h-2 rounded bg-indigo-400 font-bold" />
                                                 </div>
                                                 <div className="p-1.5 rounded-md bg-slate-800 border border-slate-700/60 space-y-1">
                                                   <div className="w-6 h-1 rounded bg-slate-500" />
@@ -1772,7 +1818,7 @@ export const ThemeTab: React.FC<ThemeTabProps> = ({ isRTL = false }) => {
                                                 </div>
                                               </div>
                                               <div className="h-6 rounded bg-slate-800/90 border border-slate-700/50 p-1 flex items-center gap-1">
-                                                <div className="w-4 h-1 rounded bg-cyan-400" />
+                                                <div className="w-4 h-1 rounded bg-indigo-400" />
                                                 <div className="w-14 h-1 rounded bg-slate-600" />
                                               </div>
                                             </div>
@@ -1781,7 +1827,7 @@ export const ThemeTab: React.FC<ThemeTabProps> = ({ isRTL = false }) => {
                                       </div>
 
                                       <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-2">
-                                        Modern floating architecture with rounded detached sidebar cards, top floating bar, and dynamic cyan theme accent.
+                                        Modern floating architecture with rounded detached sidebar cards, top floating bar, and royal indigo theme accent.
                                       </p>
                                     </div>
 
@@ -1798,7 +1844,7 @@ export const ThemeTab: React.FC<ThemeTabProps> = ({ isRTL = false }) => {
                                         }}
                                         className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
                                           masterThemePreset === 'nht-1'
-                                            ? 'bg-cyan-500 text-white shadow-xs'
+                                            ? 'bg-indigo-500 text-white shadow-xs'
                                             : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300'
                                         }`}
                                       >
@@ -1958,6 +2004,71 @@ export const ThemeTab: React.FC<ThemeTabProps> = ({ isRTL = false }) => {
                                           </>
                                         ) : (
                                           <span>Switch to Theme 2</span>
+                                        )}
+                                      </button>
+                                    </div>
+                                  </div>
+
+                                  {/* THEME 3 CARD (CLEAN LIGHT) */}
+                                  <div
+                                    onClick={() => handleApplyMasterPreset('nht-3')}
+                                    className={`group relative rounded-2xl border-2 transition-all duration-200 cursor-pointer p-4 flex flex-col justify-between overflow-hidden shadow-sm hover:shadow-md ${
+                                      (masterThemePreset as string) === 'nht-3'
+                                        ? 'border-indigo-500 bg-indigo-50/40 dark:bg-indigo-950/20 ring-2 ring-indigo-500/20'
+                                        : 'border-slate-200 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-800 bg-white dark:bg-slate-900/60'
+                                    }`}
+                                  >
+                                    <div className="flex items-center justify-between mb-3">
+                                      <div className="flex items-center gap-2">
+                                        <span className="w-3 h-3 rounded-full bg-white border-2 border-indigo-500 shadow-xs" />
+                                        <span className="text-sm font-black text-slate-900 dark:text-white tracking-tight">
+                                          NHT Theme 3
+                                        </span>
+                                      </div>
+                                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 uppercase tracking-wider">
+                                        Clean Light
+                                      </span>
+                                    </div>
+
+                                    <div className="relative w-full aspect-[16/10] rounded-xl bg-slate-100 border border-slate-200 p-2.5 flex flex-col gap-2 overflow-hidden mb-3 shadow-inner">
+                                      <div className="h-3 rounded bg-white border border-slate-200 flex items-center justify-between px-2">
+                                        <div className="w-10 h-1.5 rounded bg-slate-700" />
+                                        <div className="w-6 h-1.5 rounded bg-indigo-500" />
+                                      </div>
+                                      <div className="flex-1 flex gap-2 min-h-0">
+                                        <div className="w-[30%] rounded bg-white border border-slate-200 p-1.5 flex flex-col gap-1">
+                                          <div className="w-full h-2 rounded bg-indigo-50 border border-indigo-200" />
+                                          <div className="w-4/5 h-1.5 rounded bg-slate-200" />
+                                          <div className="w-3/4 h-1.5 rounded bg-slate-200" />
+                                        </div>
+                                        <div className="flex-1 rounded bg-white border border-slate-200 p-2 flex flex-col gap-1.5">
+                                          <div className="w-1/2 h-2 rounded bg-slate-200" />
+                                          <div className="flex-1 rounded bg-slate-50 border border-slate-100" />
+                                        </div>
+                                      </div>
+                                    </div>
+
+                                    <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed mb-3">
+                                      Crisp white sidebar and navbar with dark text and Royal Indigo accents. Works in both Floating and Classic layouts.
+                                    </p>
+
+                                    <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
+                                      <span className="text-[10px] font-bold text-slate-400">Light Sidebar + Navbar</span>
+                                      <button
+                                        type="button"
+                                        className={`text-[11px] font-bold px-3 py-1 rounded-lg transition flex items-center gap-1 ${
+                                          (masterThemePreset as string) === 'nht-3'
+                                            ? 'bg-indigo-600 text-white shadow-xs'
+                                            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 group-hover:bg-indigo-50 dark:group-hover:bg-indigo-950/50'
+                                        }`}
+                                      >
+                                        {(masterThemePreset as string) === 'nht-3' ? (
+                                          <>
+                                            <LuCheck size={13} />
+                                            <span>Active</span>
+                                          </>
+                                        ) : (
+                                          <span>Switch to Theme 3</span>
                                         )}
                                       </button>
                                     </div>
@@ -2629,7 +2740,7 @@ export const ThemeTab: React.FC<ThemeTabProps> = ({ isRTL = false }) => {
                                         <p className="text-[10px] text-slate-400">Configure layout geometry and visual architecture.</p>
                                       </div>
                                       <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400">
-                                        {sidebarLayout === 'floating' ? 'Floating' : 'Classic'} • {effectiveSidebarDesign === 'theme-2' ? 'Theme 2' : 'Theme 1'}
+                                        {sidebarLayout === 'floating' ? 'Floating' : 'Classic'} • {effectiveSidebarDesign === 'theme-3' ? 'Theme 3' : effectiveSidebarDesign === 'theme-2' ? 'Theme 2' : 'Theme 1'}
                                       </span>
                                     </div>
 
@@ -2710,6 +2821,24 @@ export const ThemeTab: React.FC<ThemeTabProps> = ({ isRTL = false }) => {
                                           </div>
                                           <p className="text-[9.5px] text-slate-400 leading-tight">Amal multi-tier flyout with micro-dock.</p>
                                         </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setSidebarDesignMode('theme-3');
+                                            setSidebarDesign('theme-3');
+                                          }}
+                                          className={`flex flex-col items-start gap-1 p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                                            effectiveSidebarDesign === 'theme-3'
+                                              ? 'border-blue-600 ring-2 ring-blue-500/20 bg-blue-50/50 dark:bg-blue-950/20 shadow-xs'
+                                              : 'border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                                          }`}
+                                        >
+                                          <div className="flex items-center justify-between w-full">
+                                            <span className="text-xs font-bold text-slate-800 dark:text-slate-100">Theme 3 Design</span>
+                                            {effectiveSidebarDesign === 'theme-3' && <LuCheck size={13} className="text-blue-600 stroke-[3]" />}
+                                          </div>
+                                          <p className="text-[9.5px] text-slate-400 leading-tight">Clean light sidebar below navbar.</p>
+                                        </button>
                                       </div>
                                     </div>
                                   </div>
@@ -2722,7 +2851,7 @@ export const ThemeTab: React.FC<ThemeTabProps> = ({ isRTL = false }) => {
                                         <p className="text-[10px] text-slate-400">Configure top header geometry and styling.</p>
                                       </div>
                                       <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400">
-                                        {navbarLayout === 'floating' ? 'Floating' : 'Classic'} • {effectiveNavbarDesign === 'theme-2' ? 'Theme 2' : 'Theme 1'}
+                                        {navbarLayout === 'floating' ? 'Floating' : 'Classic'} • {effectiveNavbarDesign === 'theme-3' ? 'Theme 3' : effectiveNavbarDesign === 'theme-2' ? 'Theme 2' : 'Theme 1'}
                                       </span>
                                     </div>
 
@@ -2803,6 +2932,24 @@ export const ThemeTab: React.FC<ThemeTabProps> = ({ isRTL = false }) => {
                                           </div>
                                           <p className="text-[9.5px] text-slate-400 leading-tight">Streamlined dark command strip.</p>
                                         </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setNavbarDesignMode('theme-3');
+                                            setNavbarDesign('theme-3');
+                                          }}
+                                          className={`flex flex-col items-start gap-1 p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                                            effectiveNavbarDesign === 'theme-3'
+                                              ? 'border-blue-600 ring-2 ring-blue-500/20 bg-blue-50/50 dark:bg-blue-950/20 shadow-xs'
+                                              : 'border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                                          }`}
+                                        >
+                                          <div className="flex items-center justify-between w-full">
+                                            <span className="text-xs font-bold text-slate-800 dark:text-slate-100">Theme 3 Design</span>
+                                            {effectiveNavbarDesign === 'theme-3' && <LuCheck size={13} className="text-blue-600 stroke-[3]" />}
+                                          </div>
+                                          <p className="text-[9.5px] text-slate-400 leading-tight">Clean light bar with brand logo.</p>
+                                        </button>
                                       </div>
                                     </div>
                                   </div>
@@ -2815,7 +2962,7 @@ export const ThemeTab: React.FC<ThemeTabProps> = ({ isRTL = false }) => {
                                         <p className="text-[10px] text-slate-400">Configure bottom footer geometry and corporate styling.</p>
                                       </div>
                                       <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400">
-                                        {footerLayout === 'floating' ? 'Floating' : 'Classic'} • {effectiveFooterDesign === 'theme-2' ? 'Theme 2' : 'Theme 1'}
+                                        {footerLayout === 'floating' ? 'Floating' : 'Classic'} • {effectiveFooterDesign === 'theme-3' ? 'Theme 3' : effectiveFooterDesign === 'theme-2' ? 'Theme 2' : 'Theme 1'}
                                       </span>
                                     </div>
 
@@ -2895,6 +3042,24 @@ export const ThemeTab: React.FC<ThemeTabProps> = ({ isRTL = false }) => {
                                             {effectiveFooterDesign === 'theme-2' && <LuCheck size={13} className="text-blue-600 stroke-[3]" />}
                                           </div>
                                           <p className="text-[9.5px] text-slate-400 leading-tight">Sleek dark high-density command strip.</p>
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setFooterDesignMode('theme-3');
+                                            setFooterDesign('theme-3');
+                                          }}
+                                          className={`flex flex-col items-start gap-1 p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                                            effectiveFooterDesign === 'theme-3'
+                                              ? 'border-blue-600 ring-2 ring-blue-500/20 bg-blue-50/50 dark:bg-blue-950/20 shadow-xs'
+                                              : 'border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                                          }`}
+                                        >
+                                          <div className="flex items-center justify-between w-full">
+                                            <span className="text-xs font-bold text-slate-800 dark:text-slate-100">Theme 3 Design</span>
+                                            {effectiveFooterDesign === 'theme-3' && <LuCheck size={13} className="text-blue-600 stroke-[3]" />}
+                                          </div>
+                                          <p className="text-[9.5px] text-slate-400 leading-tight">Clean light minimalist status bar.</p>
                                         </button>
                                       </div>
                                     </div>

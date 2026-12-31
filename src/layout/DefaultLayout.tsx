@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom';
 import Header from '../components/Header/index';
 import Sidebar from '../components/Sidebar/index';
 import Footer from '../components/Footer/index';
-import { getSidebarBehaviorMode, getMasterThemePreset, MasterThemePreset } from '../constant/themeConfig';
+import { getSidebarBehaviorMode, getMasterThemePreset, getEffectiveSidebarDesign, MasterThemePreset } from '../constant/themeConfig';
 
 const DefaultLayout: React.FC<{ children: ReactNode }> = ({ children }) => {
   const location = useLocation();
@@ -88,6 +88,23 @@ const DefaultLayout: React.FC<{ children: ReactNode }> = ({ children }) => {
 
   return (
     <div className="bg-[#F8FAFC] dark:bg-[#0B0F17] text-slate-700 dark:text-slate-200 min-h-screen font-sans selection:bg-emerald-600 selection:text-white">
+      {(masterPreset as string) === 'nht-3' || getEffectiveSidebarDesign() === 'theme-3' ? (
+        <div className="flex flex-col h-screen overflow-hidden relative w-full">
+          <Header sidebarOpen={sidebarOpen} setSidebarOpen={handleSetSidebarOpen} />
+          <div className="flex flex-1 overflow-hidden relative w-full">
+            {!isSettings && <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={handleSetSidebarOpen} />}
+            <div className="relative flex flex-1 flex-col overflow-y-auto overflow-x-hidden w-full min-w-0">
+              <main className="flex-1 bg-[#F8FAFC] dark:bg-[#0B0F17] w-full relative">
+                <div className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-gradient-to-b from-primary/5 via-primary/5 to-transparent dark:from-primary/15 dark:via-primary/5 dark:to-transparent" />
+                <div className="relative mx-auto max-w-screen-2xl p-4 md:p-6 2xl:p-8 w-full">
+                  {children}
+                </div>
+              </main>
+              <Footer />
+            </div>
+          </div>
+        </div>
+      ) : (
       <div className="flex h-screen overflow-hidden relative w-full">
         
         {!isSettings && <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={handleSetSidebarOpen} />}
@@ -111,6 +128,7 @@ const DefaultLayout: React.FC<{ children: ReactNode }> = ({ children }) => {
         </div>
 
       </div>
+      )}
     </div>
   );
 };

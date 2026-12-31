@@ -33,6 +33,7 @@ import {
 } from 'react-icons/lu';
 import { useAuth } from '../../Context/Auth';
 import { getBrandConfig, detectIsAlm } from '../../utils/brand';
+import { getMasterThemePreset } from '../../constant/themeConfig';
 import { supabase } from '../../Context/supabaseClient';
 import {
   isUserAudioEnabled,
@@ -585,6 +586,20 @@ const Header = (props: {
                 </button>
 
                 {/* Dynamic Portal & Branch Badge */}
+                {(getMasterThemePreset() === 'nht-3' || navbarDesign === 'theme-3') && (
+                  <Link to="/dashboard" className="flex items-center gap-2 shrink-0 pr-2 border-r border-slate-200 dark:border-slate-800">
+                    <span className="w-7 h-7 rounded-lg bg-primary text-white font-black text-[11px] flex items-center justify-center shrink-0">
+                      {brand.shortName || 'J.J.S'}
+                    </span>
+                    <span className="hidden md:inline font-black text-xs tracking-tight text-slate-900 dark:text-white whitespace-nowrap">
+                      {brand.name}
+                    </span>
+                    <span className="px-1.5 py-0.5 rounded text-[9px] font-mono font-black bg-primary/10 text-primary border border-primary/20 uppercase shrink-0">
+                      ERP
+                    </span>
+                  </Link>
+                )}
+
                 <div className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border text-xs font-semibold shadow-2xs shrink-0 ${
                   navbarDesign === 'theme-2'
                     ? 'bg-white/10 border-white/15 text-slate-200'
