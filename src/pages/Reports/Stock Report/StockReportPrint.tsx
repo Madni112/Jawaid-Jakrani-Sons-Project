@@ -33,6 +33,7 @@ import { StockCategorySummaryTable } from './perspectives/StockCategorySummaryTa
 import { StockHierarchyTreeTable } from './perspectives/StockHierarchyTreeTable';
 import { LocationLedgerTable } from './perspectives/LocationLedgerTable';
 import { extractProductColor } from '../../../utils/colorService';
+import { fetchStockDataset, getTotalAvailableStock, getWarehouseAvailableStock } from '../../../utils/stockCalculator';
 
 export interface StockReportPrintProps {
     embedded?: boolean;
@@ -206,7 +207,12 @@ const StockReportPrint: React.FC<StockReportPrintProps> = ({
                         fetchAllPages(supabase.from('stock_transfers').select('*'))
                     ]);
                     openStocks = os.data || [];
-                    purchases = p.data || [];
+                    purchases = (p.data || []).filter((pur: any) => {
+                        const meta = pur?.metadata || {};
+                        const hasGrnId = Boolean(meta.grn_id && String(meta.grn_id).trim() !== '');
+                        const hasGrnIds = Array.isArray(meta.grn_ids) && meta.grn_ids.length > 0;
+                        return !hasGrnId && !hasGrnIds;
+                    });
                     sales = s.data || [];
                     pReturns = pr.data || [];
                     sReturns = sr.data || [];
@@ -239,7 +245,7 @@ const StockReportPrint: React.FC<StockReportPrintProps> = ({
                         const osName = String(os.product_name || os.item_name || os.itemName || '').trim().toLowerCase();
                         if (osName === name || osName.includes(name)) {
                             const loc = getNormalizedLocName(os.location || os.target_warehouse || os.warehouse_name, false);
-                            const qty = Number(os.quantity || os.qty || 0);
+                            const qty = (Number(os.qty) || 0) !== 0 ? Number(os.qty) : (Number(os.quantity) || 0);
                             locationStockMap[loc] = (locationStockMap[loc] || 0) + qty;
                         }
                     });
@@ -371,7 +377,12 @@ const StockReportPrint: React.FC<StockReportPrintProps> = ({
                     ? filters.location.map((l: string) => l.trim().toLowerCase())
                     : (typeof filters.location === 'string' && filters.location && filters.location !== 'All' ? [filters.location.trim().toLowerCase()] : []);
 
-                const calculatedAggregatedRows: StockProductRow[] = (baseProducts || []).map(product => {
+                const todayStr = new Date().toISOString().split('T')[0];
+                const isPastDate = Boolean((filters.asOfDate && filters.asOfDate < todayStr) || (filters.dateTo && filters.dateTo < todayStr));
+                const useCalculatorForTab = (activeTab === 2 || activeTab === 6) && !isPastDate;
+                const calcDataset = useCalculatorForTab ? await fetchStockDataset() : null;
+
+                const calculatedAggregatedRows: StockProductRow[] = await Promise.all((baseProducts || []).map(async product => {
                     const name = String(product.product_name || '').trim().toLowerCase();
                     const stock = stockMap.get(name);
 
@@ -386,7 +397,7 @@ const StockReportPrint: React.FC<StockReportPrintProps> = ({
                     } else {
                         const locMap = computeProductLocations(product);
                         const totalCalculated = Object.values(locMap).reduce((acc, q) => acc + q, 0);
-                        trueRemainingStock = totalCalculated !== 0 ? totalCalculated : Number(product.current_stock || 0);
+                        trueRemainingStock = totalCalculated;
                         computedOpening = trueRemainingStock;
                     }
 
@@ -419,6 +430,18 @@ const StockReportPrint: React.FC<StockReportPrintProps> = ({
                         trueRemainingStock = locationBreakdown.reduce((sum, b) => sum + b.qty, 0);
                     }
 
+                    if (useCalculatorForTab && calcDataset) {
+                        if (targetLocFilter.length === 0) {
+                            trueRemainingStock = await getTotalAvailableStock(product.product_name, calcDataset, product.item_sr_no);
+                        } else {
+                            let whSum = 0;
+                            for (const wh of targetLocFilter) {
+                                whSum += await getWarehouseAvailableStock(product.product_name, wh, calcDataset, product.item_sr_no);
+                            }
+                            trueRemainingStock = whSum;
+                        }
+                    }
+
                     return {
                         ...product,
                         color: product.color || extractProductColor(product),
@@ -430,7 +453,7 @@ const StockReportPrint: React.FC<StockReportPrintProps> = ({
                         calculated_valuation: trueRemainingStock * Number(product.retail_price || product.sale_price || 0),
                         locationBreakdown
                     };
-                });
+                }));
 
                 // Tab 8 specific: Per-location breakdown
                 if (activeTab === 8) {
@@ -443,7 +466,7 @@ const StockReportPrint: React.FC<StockReportPrintProps> = ({
                         const activeLocations = Object.keys(locationStockMap);
                         if (activeLocations.length === 0) {
                             activeLocations.push(defaultSaleLoc || registeredLocs[0] || 'SHOP');
-                            locationStockMap[activeLocations[0]] = Number(product.current_stock || product.stock || 0);
+                            locationStockMap[activeLocations[0]] = 0;
                         }
 
                         for (const locName of activeLocations) {

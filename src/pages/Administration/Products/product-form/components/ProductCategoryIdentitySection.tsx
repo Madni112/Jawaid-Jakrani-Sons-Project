@@ -660,10 +660,10 @@ export const ProductCategoryIdentitySection: React.FC<ProductCategoryIdentitySec
           />
         </div>
 
-        {/* 7. Description */}
+        {/* 7. Product Title */}
         <div className="sm:col-span-2 md:col-span-1 lg:col-span-1">
           <label className="mb-1.5 block font-bold text-slate-800 dark:text-slate-100">
-            Description *
+            Product Title *
           </label>
           <input
             type="text"
@@ -678,7 +678,7 @@ export const ProductCategoryIdentitySection: React.FC<ProductCategoryIdentitySec
             placeholder={
               isTileCategory
                 ? 'e.g. Master Tiles Calacatta White 60x60 (Glazed Polished)'
-                : 'Enter Description'
+                : 'Enter Product Title'
             }
           />
           {touched.productName && errors.productName && (

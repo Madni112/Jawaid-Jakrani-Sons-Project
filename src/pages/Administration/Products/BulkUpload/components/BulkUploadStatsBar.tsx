@@ -104,7 +104,7 @@ export const BulkUploadStatsBar: React.FC<BulkUploadStatsBarProps> = ({
             {metrics.fileDup.toLocaleString()}
           </div>
           <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
-            Repeated Code + Description
+            Repeated Code + Product Title
           </span>
         </div>
 

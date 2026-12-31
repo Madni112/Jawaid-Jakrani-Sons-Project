@@ -346,7 +346,7 @@ const InwardChallanHistory: React.FC<InwardChallanHistoryProps> = ({ onView, onE
             <thead>
               <tr>
                 <th style="width: 40px;">#</th>
-                <th style="text-align: left;">Product Description</th>
+                <th style="text-align: left;">Product Title</th>
                 <th style="text-align: right;">Received Quantity / Packing</th>
                 <th style="text-align: center;">Accepted Qty</th>
                 <th style="text-align: center;">Hold / Inspection</th>

@@ -6,7 +6,8 @@ import { toast } from 'react-hot-toast';
 import Spinner from '../../../ui/Spinner';
 import TableActions from '../../../ui/TableActions';
 import ConfirmDeleteModal from '../../../components/Modals/ConfirmDeleteModal';
-import { MdEdit, MdDelete, MdMoreVert, MdEmail, MdPhone, MdPerson, MdBusiness, MdAccountBalanceWallet, MdAdd, MdClose, MdCheckCircle, MdArrowUpward, MdArrowDownward } from 'react-icons/md';
+import { MdEdit, MdDelete, MdMoreVert, MdEmail, MdPhone, MdPerson, MdBusiness, MdAccountBalanceWallet, MdAdd, MdClose, MdCheckCircle, MdArrowUpward, MdArrowDownward, MdCloudUpload } from 'react-icons/md';
+import VendorImportModal from './VendorImportModal';
 
 const VendorList = () => {
     const navigate = useNavigate();
@@ -18,6 +19,7 @@ const VendorList = () => {
 
     // Modal State
     const [showAccountModal, setShowAccountModal] = useState(false);
+    const [showImportModal, setShowImportModal] = useState(false);
     const [selectedVendor, setSelectedVendor] = useState<any>(null);
     const [accountCodeInput, setAccountCodeInput] = useState('');
     const [openingBalanceInput, setOpeningBalanceInput] = useState('');
@@ -279,13 +281,23 @@ const VendorList = () => {
                     <h2 className="text-xl font-bold text-black dark:text-white">Wholesale Vendor Master Directory</h2>
                     <p className="text-xs text-gray-400">Browse supply business profiles, manage tax coordinates, and map Chart of Account codes</p>
                 </div>
-                <button
-                    type="button"
-                    onClick={() => navigate('/Purchase/Vendor/Add')}
-                    className="flex items-center justify-center rounded bg-primary py-2 px-4 text-sm font-medium text-white hover:bg-opacity-90 transition shadow-sm cursor-pointer"
-                >
-                    + Add New Vendor
-                </button>
+                <div className="flex items-center gap-2 flex-wrap">
+                    <button
+                        type="button"
+                        onClick={() => setShowImportModal(true)}
+                        className="flex items-center justify-center gap-1.5 rounded border border-primary/30 bg-primary/10 py-2 px-4 text-sm font-medium text-primary hover:bg-primary/15 transition shadow-sm cursor-pointer"
+                    >
+                        <MdCloudUpload size={17} />
+                        <span>Bulk Upload / Import</span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => navigate('/Purchase/Vendor/Add')}
+                        className="flex items-center justify-center rounded bg-primary py-2 px-4 text-sm font-medium text-white hover:bg-opacity-90 transition shadow-sm cursor-pointer"
+                    >
+                        + Add New Vendor
+                    </button>
+                </div>
             </div>
 
             <div className="rounded-sm border border-stroke bg-white shadow-default dark:border-strokedark dark:bg-boxdark p-6">
@@ -589,6 +601,12 @@ const VendorList = () => {
                 isDeleting={isDeletingVendor}
                 onConfirm={executeDeleteVendor}
                 onCancel={() => setDeleteTargetVendor(null)}
+            />
+
+            <VendorImportModal
+                isOpen={showImportModal}
+                onClose={() => setShowImportModal(false)}
+                onSuccess={fetchRegisteredVendorsAndCOA}
             />
 
         </div>

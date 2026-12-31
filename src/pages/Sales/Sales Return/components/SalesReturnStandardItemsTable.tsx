@@ -85,7 +85,7 @@ export const SalesReturnStandardItemsTable: React.FC<SalesReturnStandardItemsTab
                             <thead>
                               <tr className="bg-slate-50 dark:bg-slate-800 text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
                                 <th className="p-3 w-12 text-center">S#</th>
-                                <th className="p-3 min-w-[240px]">Product (Name / Code)</th>
+                                <th className="p-3 min-w-[240px]">Product Title / Code</th>
                                 <th className="p-3 w-36">Return Warehouse</th>
                                 <th className="p-3 w-20 text-center">UOM</th>
                                 <th className="p-3 w-28 text-right">Sale Price (PKR)</th>

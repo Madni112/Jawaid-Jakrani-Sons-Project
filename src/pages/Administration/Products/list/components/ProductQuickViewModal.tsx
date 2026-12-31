@@ -103,7 +103,7 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
               </span>
             </div>
             <div className="py-2">
-              <span className="text-xs font-semibold text-slate-500 block mb-1">Description</span>
+              <span className="text-xs font-semibold text-slate-500 block mb-1">Product Title</span>
               <p className="text-xs text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/50 p-2.5 rounded-lg whitespace-pre-wrap">
                 {selectedQuickViewProduct.product_description || selectedQuickViewProduct.product_name || 'N/A'}
               </p>

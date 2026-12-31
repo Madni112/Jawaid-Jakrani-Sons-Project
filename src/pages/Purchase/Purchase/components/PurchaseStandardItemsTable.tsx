@@ -57,7 +57,7 @@ const PurchaseStandardItemsTable: React.FC<PurchaseStandardItemsTableProps> = ({
                       <thead>
                         <tr className="bg-gray-100 dark:bg-meta-4 text-[10px] font-black uppercase tracking-wider text-black dark:text-white border-b border-stroke dark:border-strokedark">
                           <th className="p-3 w-10 text-center">S#</th>
-                          <th className="p-3 min-w-[280px]">Product Code / Description</th>
+                          <th className="p-3 min-w-[280px]">Product Code / Product Title</th>
                           <th className="p-3 w-52">Destination Warehouse</th>
                           <th className="p-3 min-w-[320px] text-center">Quantity (UOM)</th>
                           {values.showDiscount && (
@@ -173,7 +173,7 @@ const PurchaseStandardItemsTable: React.FC<PurchaseStandardItemsTableProps> = ({
                                               setHighlightedProdNameIndex(0);
 
                                               }}
-                                            placeholder="Search by code or product description..."
+                                            placeholder="Search by code or product title..."
                                             className="w-full bg-white dark:bg-boxdark font-bold border border-stroke dark:border-strokedark rounded p-1.5 outline-none text-xs text-black dark:text-white focus:border-primary shadow-xs"
                                           />
 

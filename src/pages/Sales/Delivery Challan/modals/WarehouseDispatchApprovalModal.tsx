@@ -213,7 +213,7 @@ export const WarehouseDispatchApprovalModal: React.FC<WarehouseDispatchApprovalM
                 <tr className="bg-gray-100 dark:bg-meta-4 text-[10px] font-black uppercase tracking-wider text-black dark:text-white border-b border-stroke dark:border-strokedark">
                   <th className="p-3 w-8 text-center">S#</th>
                   <th className="p-3 w-32">Code</th>
-                  <th className="p-3">Product Description</th>
+                  <th className="p-3">Product Title</th>
                   <th className="p-3 w-24 text-center">Ordered Qty</th>
                   <th className="p-3 w-32 text-center bg-emerald-100/60 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300">Sending Now</th>
                   <th className="p-3 w-28 text-center bg-amber-100/60 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300">Holding (Rest)</th>

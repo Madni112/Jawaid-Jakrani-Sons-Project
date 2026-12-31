@@ -12,7 +12,7 @@ export const VendorImportDropzone: React.FC<VendorImportDropzoneProps> = ({
   dragActive,
   setDragActive,
   onFileSelected,
-  fileInputRef
+  fileInputRef,
 }) => {
   return (
     <div
@@ -29,10 +29,10 @@ export const VendorImportDropzone: React.FC<VendorImportDropzoneProps> = ({
         }
       }}
       onClick={() => fileInputRef.current?.click()}
-      className={`border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer transition-all duration-150 flex flex-col items-center justify-center gap-2 ${
+      className={`border-2 border-dashed rounded-2xl p-5 text-center cursor-pointer transition-all duration-150 flex flex-col items-center justify-center gap-2 ${
         dragActive
-          ? 'border-purple-500 bg-purple-50/50 dark:bg-purple-950/20'
-          : 'border-slate-300 dark:border-slate-700 hover:border-purple-400 hover:bg-slate-50/40 dark:hover:bg-meta-4/10'
+          ? 'border-primary bg-primary/5 dark:bg-primary/10'
+          : 'border-slate-300 dark:border-slate-700 hover:border-primary/60 hover:bg-slate-50/60 dark:hover:bg-meta-4/10'
       }`}
     >
       <input
@@ -47,42 +47,48 @@ export const VendorImportDropzone: React.FC<VendorImportDropzoneProps> = ({
         }}
       />
 
-      <div className="w-12 h-12 rounded-full bg-purple-500/10 text-purple-600 flex items-center justify-center">
-        <MdCloudUpload size={26} />
+      <div className="w-11 h-11 rounded-full bg-primary/10 text-primary flex items-center justify-center">
+        <MdCloudUpload size={24} />
       </div>
 
       <div>
-        <p className="font-bold text-sm text-slate-800 dark:text-slate-200">
-          Click to browse or drag & drop Excel / CSV here
+        <p className="font-bold text-sm text-slate-800 dark:text-slate-100">
+          Click to browse or drag &amp; drop Excel / CSV here
         </p>
-        <p className="text-[11px] text-slate-400 mt-0.5">
-          or simply press{' '}
-          <kbd className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-mono font-bold text-slate-700 dark:text-slate-300 text-[10px]">
+        <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+          or press{' '}
+          <kbd className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-mono font-bold text-slate-700 dark:text-slate-200 text-[10px]">
             Ctrl + V
           </kbd>{' '}
-          anywhere in this popup to paste copied cells
+          anywhere in this popup to paste copied cells from Excel / Google Sheets
         </p>
       </div>
 
-      <div className="flex flex-wrap items-center justify-center gap-1.5 text-[10.5px] text-slate-400 pt-1">
-        <span>Columns:</span>
-        <span className="font-semibold text-slate-700 dark:text-slate-300">Vendor Name *</span>
+      <div className="flex flex-wrap items-center justify-center gap-1 text-[10px] text-slate-500 dark:text-slate-400 pt-1">
+        <span className="font-bold text-slate-700 dark:text-slate-200">12 Columns:</span>
+        <span>Vendor Name *</span>
         <span>•</span>
-        <span className="font-semibold text-slate-700 dark:text-slate-300">Company</span>
+        <span>Account Code</span>
         <span>•</span>
-        <span className="font-semibold text-slate-700 dark:text-slate-300">Phone</span>
+        <span>Ledger Page #</span>
         <span>•</span>
-        <span className="font-semibold text-purple-600 dark:text-purple-400">City * (e.g. ماتلی)</span>
+        <span>Opening Bal</span>
         <span>•</span>
-        <span className="font-semibold text-slate-700 dark:text-slate-300">Area</span>
+        <span>Nature (Cr/Dr)</span>
         <span>•</span>
-        <span className="font-semibold text-purple-600 dark:text-purple-400">Address</span>
+        <span>Contact Person</span>
         <span>•</span>
-        <span className="font-semibold text-purple-600 dark:text-purple-400">Province</span>
+        <span>Mobile</span>
         <span>•</span>
-        <span className="font-semibold text-slate-700 dark:text-slate-300">Opening Balance</span>
+        <span>Email</span>
         <span>•</span>
-        <span className="font-semibold text-slate-700 dark:text-slate-300">Nature (Cr / Dr)</span>
+        <span>Office Phone</span>
+        <span>•</span>
+        <span className="font-bold text-primary">City *</span>
+        <span>•</span>
+        <span>Area</span>
+        <span>•</span>
+        <span>Address</span>
       </div>
     </div>
   );

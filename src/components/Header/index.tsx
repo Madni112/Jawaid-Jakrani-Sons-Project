@@ -370,9 +370,7 @@ const Header = (props: {
             liveResults.push({
               id: `prod-${p.id}`,
               title: p.product_name || p.name || 'Product',
-              subtitle: `${p.category ? p.category + ' • ' : ''}${p.item_sr_no ? 'SKU: ' + p.item_sr_no : ''} ${
-                p.current_stock !== undefined ? '• Stock: ' + p.current_stock : ''
-              }`,
+              subtitle: `${p.category ? p.category + ' • ' : ''}${p.item_sr_no ? 'SKU: ' + p.item_sr_no : ''}`,
               category: 'Products',
               badge: price > 0 ? `Rs. ${price.toLocaleString()}` : 'Product',
               badgeColor: 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border-amber-200 dark:border-amber-800',

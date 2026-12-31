@@ -319,7 +319,7 @@ const PrintQuotation: React.FC = () => {
             <thead>
               <tr className="bg-slate-900 text-white font-bold">
                 <th className="py-2.5 px-3 w-10 text-center">#</th>
-                <th className="py-2.5 px-3">Product Description / Specifications</th>
+                <th className="py-2.5 px-3">Product Title / Specifications</th>
                 <th className="py-2.5 px-3 w-20 text-center">UOM</th>
                 <th className="py-2.5 px-3 w-28 text-right">Quantity / Pcs</th>
                 <th className="py-2.5 px-3 w-28 text-right">Rate (PKR)</th>

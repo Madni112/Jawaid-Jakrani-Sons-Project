@@ -1,197 +1,144 @@
 import { supabase, fetchAllPages } from '../../../../../Context/supabaseClient';
-import { ParsedVendor } from '../types/vendorImportTypes';
+import { ParsedVendor, VendorImportResultRow, VendorImportSummary } from '../types/vendorImportTypes';
 import { normalizeVendorText } from '../utils/vendorTemplateGenerator';
 
-export const parseVendorMatrixData = async (matrix: any[][]): Promise<ParsedVendor[]> => {
+const normalizePhoneCell = (raw: any): string => {
+  const s = String(raw ?? '').trim();
+  return s || '';
+};
+
+export const parseVendorMatrixData = async (
+  matrix: any[][],
+  injectedDbVendors?: any[],
+  injectedCoaCodes?: Set<string>
+): Promise<ParsedVendor[]> => {
   if (!matrix || matrix.length < 2) {
     throw new Error('Spreadsheet is empty or missing headers');
   }
 
-  // 1. Pre-fetch existing vendors from database for duplicate/update detection
-  let existingDbVendors: any[] = [];
-  try {
-    const { data: dbVendors, error: vendErr } = await fetchAllPages(
-      supabase
-        .from('vendors')
-        .select('*')
-    );
-    if (!vendErr && dbVendors) {
-      existingDbVendors = dbVendors;
+  let existingDbVendors: any[] = injectedDbVendors || [];
+  let existingCoaCodes = injectedCoaCodes || new Set<string>();
+  if (!injectedDbVendors) {
+    try {
+      const [vendRes, coaRes] = await Promise.all([
+        fetchAllPages(supabase.from('vendors').select('id, vendor_name, name, vendor_code, vendorCode, opening_balance, balance, currentBalance, city')),
+        fetchAllPages(supabase.from('chart_of_accounts').select('account_code')),
+      ]);
+      if (!vendRes.error && vendRes.data) existingDbVendors = vendRes.data;
+      if (!coaRes.error && coaRes.data) {
+        coaRes.data.forEach((c: any) => {
+          if (c.account_code) existingCoaCodes.add(String(c.account_code).trim().toLowerCase());
+        });
+      }
+    } catch (e) {
+      console.warn('Could not query existing vendors/COA for duplicate detection:', e);
     }
-  } catch (e) {
-    console.warn('Could not query existing vendors for duplicate detection:', e);
   }
 
-  // 2. Find header row indices (case-insensitive substring matches supporting English and Urdu)
   const headerRow = matrix[0].map((h) => String(h || '').trim().toLowerCase());
   let nameIdx = -1;
-  let companyIdx = -1;
-  let phoneIdx = -1;
-  let cityIdx = -1;
-  let areaIdx = -1;
-  let addressIdx = -1;
-  let provinceIdx = -1;
+  let codeIdx = -1;
   let pageIdx = -1;
   let balIdx = -1;
   let natureIdx = -1;
+  let contactIdx = -1;
+  let mobileIdx = -1;
+  let emailIdx = -1;
+  let officePhoneIdx = -1;
+  let cityIdx = -1;
+  let areaIdx = -1;
+  let addressIdx = -1;
+  let ntnIdx = -1;
+  let creditTermsIdx = -1;
 
   headerRow.forEach((col, idx) => {
-    // Vendor / Supplier Name
-    if (
-      col.includes('vendor') ||
-      col.includes('supplier') ||
-      col.includes('party') ||
-      col.includes('mill') ||
-      col.includes('title') ||
-      col.includes('سپلائر') ||
-      col.includes('وینڈر') ||
-      col.includes('پارٹی') ||
-      col.includes('مل') ||
-      col === 'name'
-    ) {
+    if (col.includes('account code') || col.includes('vendor / account') || col === 'vendor code' || col === 'code') {
+      if (codeIdx === -1) codeIdx = idx;
+    } else if (col.includes('vendor') || col.includes('corporate') || col.includes('trade name') || col.includes('supplier') || col === 'name') {
       if (nameIdx === -1) nameIdx = idx;
-    }
-    // Company / Firm Name
-    else if (
-      col.includes('company') ||
-      col.includes('firm') ||
-      col.includes('کمپنی') ||
-      col.includes('ادارہ')
-    ) {
-      if (companyIdx === -1) companyIdx = idx;
-    }
-    // Phone / Mobile
-    else if (
-      col.includes('phone') ||
-      col.includes('mobile') ||
-      col.includes('contact') ||
-      col.includes('cell') ||
-      col.includes('فون') ||
-      col.includes('موبائل') ||
-      col.includes('رابطہ') ||
-      col.includes('whatsapp')
-    ) {
-      if (phoneIdx === -1) phoneIdx = idx;
-    }
-    // City (City, Town, District, Tehsil, شہر, ضلع)
-    else if (
-      col.includes('city') ||
-      col.includes('town') ||
-      col.includes('district') ||
-      col.includes('tehsil') ||
-      col.includes('sub area') ||
-      col.includes('sub_area') ||
-      col.includes('subarea') ||
-      col.includes('شہر') ||
-      col.includes('ضلع') ||
-      col.includes('تحصیل')
-    ) {
-      if (cityIdx === -1) cityIdx = idx;
-    }
-    // Area / Market
-    else if (
-      col.includes('area') ||
-      col.includes('market') ||
-      col.includes('location') ||
-      col.includes('علاقہ') ||
-      col.includes('مارکیٹ') ||
-      col.includes('بازار') ||
-      col.includes('bazaar') ||
-      col.includes('bazar')
-    ) {
-      if (areaIdx === -1) areaIdx = idx;
-    }
-    // Address / Street / Shop
-    else if (
-      col.includes('address') ||
-      col.includes('street') ||
-      col.includes('shop') ||
-      col.includes('site') ||
-      col.includes('پتہ') ||
-      col.includes('ایڈریس') ||
-      col.includes('مقام')
-    ) {
-      if (addressIdx === -1) addressIdx = idx;
-    }
-    // Province / State
-    else if (
-      col.includes('province') ||
-      col.includes('state') ||
-      col.includes('صوبہ') ||
-      col.includes('region')
-    ) {
-      if (provinceIdx === -1) provinceIdx = idx;
-    }
-    // Page Number
-    else if (
-      col.includes('page') ||
-      col.includes('صفحہ') ||
-      col.includes('کھاتہ صفحہ')
-    ) {
+    } else if (col.includes('page') || col.includes('صفحہ')) {
       if (pageIdx === -1) pageIdx = idx;
-    }
-    // Balance / Opening
-    else if (
-      col.includes('balance') ||
-      col.includes('opening') ||
-      col.includes('op bal') ||
-      col.includes('بقایا') ||
-      col.includes('ابتدائی') ||
-      col === 'bal'
-    ) {
+    } else if (col.includes('balance') || col.includes('opening') || col.includes('pkr') || col === 'bal') {
       if (balIdx === -1) balIdx = idx;
-    }
-    // Balance Nature (Cr / Dr)
-    else if (
-      col.includes('nature') ||
-      col.includes('dr/cr') ||
-      col.includes('cr/dr') ||
-      col.includes('debit/credit') ||
-      col.includes('credit/debit') ||
-      col.includes('نوعیت') ||
-      col.includes('کھاتہ') ||
-      col === 'cr' ||
-      col === 'dr'
-    ) {
+    } else if (col.includes('nature') || col.includes('cr/dr') || col.includes('dr/cr')) {
       if (natureIdx === -1) natureIdx = idx;
+    } else if (col.includes('contact person') || col.includes('representative')) {
+      if (contactIdx === -1) contactIdx = idx;
+    } else if (col.includes('mobile') || col.includes('whatsapp') || col.includes('cell')) {
+      if (mobileIdx === -1) mobileIdx = idx;
+    } else if (col.includes('email')) {
+      if (emailIdx === -1) emailIdx = idx;
+    } else if (col.includes('office') || col.includes('landline') || col.includes('phone')) {
+      if (officePhoneIdx === -1) officePhoneIdx = idx;
+    } else if (col.includes('city') || col.includes('شہر')) {
+      if (cityIdx === -1) cityIdx = idx;
+    } else if (col.includes('area') || col.includes('علاقہ')) {
+      if (areaIdx === -1) areaIdx = idx;
+    } else if (col.includes('address') || col.includes('physical') || col.includes('factory')) {
+      if (addressIdx === -1) addressIdx = idx;
+    } else if (col.includes('ntn') || col.includes('strn')) {
+      if (ntnIdx === -1) ntnIdx = idx;
+    } else if (col.includes('credit terms') || col.includes('terms')) {
+      if (creditTermsIdx === -1) creditTermsIdx = idx;
     }
   });
 
-  // Fallbacks if exact headers were omitted
-  if (nameIdx === -1) nameIdx = 0;
-  if (phoneIdx === -1 && matrix[0].length > 1) phoneIdx = 1;
-  if (cityIdx === -1 && matrix[0].length > 2) cityIdx = 2;
-  if (areaIdx === -1 && matrix[0].length > 3) areaIdx = 3;
-  if (balIdx === -1 && matrix[0].length > 4) balIdx = 4;
-  if (natureIdx === -1 && matrix[0].length > 5) natureIdx = 5;
+  // Positional fallback for the 14-column template
+  if (nameIdx === -1 && headerRow.length >= 1) nameIdx = 0;
+  if (codeIdx === -1 && headerRow.length >= 2) codeIdx = 1;
+  if (pageIdx === -1 && headerRow.length >= 3) pageIdx = 2;
+  if (balIdx === -1 && headerRow.length >= 4) balIdx = 3;
+  if (natureIdx === -1 && headerRow.length >= 5) natureIdx = 4;
+  if (contactIdx === -1 && headerRow.length >= 6) contactIdx = 5;
+  if (mobileIdx === -1 && headerRow.length >= 7) mobileIdx = 6;
+  if (emailIdx === -1 && headerRow.length >= 8) emailIdx = 7;
+  if (officePhoneIdx === -1 && headerRow.length >= 9) officePhoneIdx = 8;
+  if (cityIdx === -1 && headerRow.length >= 10) cityIdx = 9;
+  if (areaIdx === -1 && headerRow.length >= 11) areaIdx = 10;
+  if (addressIdx === -1 && headerRow.length >= 12) addressIdx = 11;
+  if (ntnIdx === -1 && headerRow.length >= 13) ntnIdx = 12;
+  if (creditTermsIdx === -1 && headerRow.length >= 14) creditTermsIdx = 13;
 
+  const seenNamesInFile = new Set<string>();
+  const seenCodesInFile = new Set<string>();
   const list: ParsedVendor[] = [];
 
   for (let r = 1; r < matrix.length; r++) {
     const row = matrix[r];
-    if (!row || row.every((c) => String(c).trim() === '')) continue;
+    if (!row || row.every((c) => String(c ?? '').trim() === '')) continue;
 
-    const name = nameIdx !== -1 && row[nameIdx] !== undefined ? String(row[nameIdx]).trim() : '';
-    const companyName = companyIdx !== -1 && row[companyIdx] !== undefined ? String(row[companyIdx]).trim() : '';
-    const phone = phoneIdx !== -1 && row[phoneIdx] !== undefined ? String(row[phoneIdx]).trim() : '';
-    let city = cityIdx !== -1 && row[cityIdx] !== undefined ? String(row[cityIdx]).trim() : '';
-    const area = areaIdx !== -1 && row[areaIdx] !== undefined ? String(row[areaIdx]).trim() : '';
-    const address = addressIdx !== -1 && row[addressIdx] !== undefined ? String(row[addressIdx]).trim() : '';
-    const province = provinceIdx !== -1 && row[provinceIdx] !== undefined ? String(row[provinceIdx]).trim() : 'Sindh';
-    const pageNo = pageIdx !== -1 && row[pageIdx] !== undefined ? String(row[pageIdx]).trim() : '';
+    const getCell = (i: number) => (i !== -1 && row[i] !== undefined && row[i] !== null ? String(row[i]).trim() : '');
 
-    // Opening Balance & Balance Nature
-    const rawBal = balIdx !== -1 && row[balIdx] !== undefined ? String(row[balIdx]).trim() : '';
+    const name = getCell(nameIdx);
+    const accountCode = getCell(codeIdx);
+    const pageNo = getCell(pageIdx);
+    const rawBal = getCell(balIdx);
+    const rawNature = getCell(natureIdx).toLowerCase();
+    const contactPerson = getCell(contactIdx);
+    const phone = normalizePhoneCell(getCell(mobileIdx));
+    const email = getCell(emailIdx);
+    const officePhone = normalizePhoneCell(getCell(officePhoneIdx));
+    const city = getCell(cityIdx);
+    const area = getCell(areaIdx);
+    const address = getCell(addressIdx);
+    const ntnStrn = getCell(ntnIdx);
+    const creditTerms = getCell(creditTermsIdx);
+
     const parsedBalNum = rawBal ? parseFloat(rawBal.replace(/[^0-9.-]/g, '')) || 0 : 0;
     const balance = Math.abs(parsedBalNum);
 
-    const rawNature = natureIdx !== -1 && row[natureIdx] !== undefined ? String(row[natureIdx]).trim().toLowerCase() : '';
-    // For Vendors, default is Credit (Accounts Payable = company owes supplier)
     let balanceNature: 'Credit' | 'Debit' = 'Credit';
-    if (rawNature.startsWith('dr') || rawNature.includes('debit') || parsedBalNum < 0) {
+    let natureValid = true;
+    if (rawNature) {
+      if (['credit', 'cr', 'payable'].includes(rawNature)) {
+        balanceNature = 'Credit';
+      } else if (['debit', 'dr', 'receivable'].includes(rawNature)) {
+        balanceNature = 'Debit';
+      } else {
+        natureValid = false;
+      }
+    } else if (parsedBalNum < 0) {
       balanceNature = 'Debit';
-    } else {
-      balanceNature = 'Credit';
     }
 
     let isValid = true;
@@ -199,201 +146,317 @@ export const parseVendorMatrixData = async (matrix: any[][]): Promise<ParsedVend
 
     if (!name) {
       isValid = false;
-      validationError = 'Vendor / Supplier Name is required';
+      validationError = 'Vendor Corporate / Trade Name is required';
     } else if (!city) {
-      city = 'Hyderabad';
+      isValid = false;
+      validationError = 'City is required';
+    } else if (rawBal && isNaN(parseFloat(rawBal.replace(/[^0-9.-]/g, '')))) {
+      isValid = false;
+      validationError = 'Invalid Opening Balance';
+    } else if (!natureValid && balance > 0) {
+      isValid = false;
+      validationError = 'Balance Nature must be Credit/Cr/Payable or Debit/Dr/Receivable';
     }
 
-    // Duplicate / Existing Vendor Check
     const cleanName = normalizeVendorText(name);
+    const cleanCode = accountCode.toLowerCase();
+
     const matchedDbVendor = existingDbVendors.find((v) => {
-      const vName = normalizeVendorText(v.vendor_name || v.name || v.company_name || '');
-      return vName === cleanName;
+      const vName = normalizeVendorText(v.vendor_name || v.name || '');
+      const vCode = String(v.vendor_code || v.vendorCode || '').trim().toLowerCase();
+      return (cleanName && vName === cleanName) || (cleanCode && vCode === cleanCode);
     });
 
-    const isExisting = Boolean(matchedDbVendor);
+    const isCodeTakenInCoa = Boolean(cleanCode && existingCoaCodes.has(cleanCode));
+    const isInFileDuplicate = Boolean(
+      (cleanName && seenNamesInFile.has(cleanName)) ||
+      (cleanCode && seenCodesInFile.has(cleanCode))
+    );
+
+    if (cleanName) seenNamesInFile.add(cleanName);
+    if (cleanCode) seenCodesInFile.add(cleanCode);
+
+    const isExisting = Boolean(matchedDbVendor) || isCodeTakenInCoa;
     const existingId = matchedDbVendor?.id;
     const existingBalance = matchedDbVendor?.currentBalance ?? matchedDbVendor?.balance ?? matchedDbVendor?.opening_balance;
-    const existingCity = matchedDbVendor?.city || (matchedDbVendor?.address && matchedDbVendor.address.includes('ماتلی') ? 'ماتلی' : undefined);
+    const existingCity = matchedDbVendor?.city;
 
     list.push({
       id: `row-${r}-${Date.now()}`,
       name,
-      companyName,
-      phone,
-      city,
-      area,
-      address,
-      province: province || 'Sindh',
+      accountCode,
       pageNo,
       balance,
       balanceNature,
+      contactPerson,
+      phone,
+      email,
+      officePhone,
+      city,
+      area,
+      address,
+      ntnStrn,
+      creditTerms,
       isValid,
       validationError,
       isExisting,
+      isInFileDuplicate,
       existingId,
       existingBalance: existingBalance !== undefined ? Number(existingBalance) : undefined,
-      existingCity
+      existingCity,
     });
   }
 
   return list;
 };
 
-export const executeVendorBatchImportAction = async (validRows: ParsedVendor[]) => {
-  // 1. Probe database columns to set only valid columns
-  const dbColumns: string[] = [];
-  try {
-    const { data: probeData } = await supabase.from('vendors').select('*').limit(1);
-    if (probeData && probeData.length > 0) {
-      dbColumns.push(...Object.keys(probeData[0]));
+export const executeVendorBatchImportAction = async (
+  rows: ParsedVendor[],
+  options: { skipDuplicates?: boolean } = { skipDuplicates: true }
+): Promise<VendorImportSummary> => {
+  const skipDupes = options.skipDuplicates !== false;
+  const results: VendorImportResultRow[] = [];
+
+  let maxCodeNum = 0;
+  let maxObvNum = 0;
+  const usedCodes = new Set<string>();
+
+  const [coaRes, vendRes, obvRes, citiesRes, areasRes] = await Promise.all([
+    fetchAllPages(supabase.from('chart_of_accounts').select('account_code')),
+    fetchAllPages(supabase.from('vendors').select('vendor_code, vendorCode')),
+    fetchAllPages(supabase.from('financial_vouchers').select('voucher_no').ilike('voucher_no', 'OBV-%')),
+    fetchAllPages(supabase.from('cities').select('id, name')),
+    fetchAllPages(supabase.from('areas').select('id, name, city_id')),
+  ]);
+
+  const scanCode = (code: any) => {
+    const s = String(code || '').trim();
+    if (!s) return;
+    usedCodes.add(s.toLowerCase());
+    const m = s.match(/2010-(\d+)/);
+    if (m) {
+      const n = parseInt(m[1], 10);
+      if (n > maxCodeNum) maxCodeNum = n;
     }
-  } catch (e) {
-    console.warn('Vendor schema probe notice:', e);
-  }
+  };
 
-  const hasCol = (colName: string) =>
-    dbColumns.some((c) => c.toLowerCase() === colName.toLowerCase());
-  const getExactCols = (fieldKey: string) =>
-    dbColumns.filter((c) => c.toLowerCase() === fieldKey.toLowerCase());
+  (coaRes.data || []).forEach((c: any) => scanCode(c.account_code));
+  (vendRes.data || []).forEach((v: any) => {
+    scanCode(v.vendor_code);
+    scanCode(v.vendorCode);
+  });
 
-  const toUpdate = validRows.filter((r) => r.isExisting && r.existingId);
-  const toInsert = validRows.filter((r) => !r.isExisting);
+  (obvRes.data || []).forEach((v: any) => {
+    const m = String(v.voucher_no || '').trim().match(/^OBV-(\d+)$/i);
+    if (m) {
+      const n = parseInt(m[1], 10);
+      if (n > maxObvNum) maxObvNum = n;
+    }
+  });
 
-  let updatedCount = 0;
+  const cityMap = new Map<string, { id: any; name: string }>();
+  (citiesRes.data || []).forEach((c: any) => {
+    if (c.name) cityMap.set(String(c.name).trim().toLowerCase(), { id: c.id, name: String(c.name).trim() });
+  });
+
+  const areaMap = new Map<string, string>();
+  (areasRes.data || []).forEach((a: any) => {
+    if (a.name) areaMap.set(`${a.city_id}::${String(a.name).trim().toLowerCase()}`, String(a.name).trim());
+  });
+
   let insertedCount = 0;
+  let skippedCount = 0;
+  let failedCount = 0;
 
-  // 2. Process UPDATES for existing vendors
-  for (const r of toUpdate) {
-    const rawBal = Number(r.balance) || 0;
-    // For vendors, Credit is positive payable liability
-    const computedBal = r.balanceNature === 'Debit' ? -Math.abs(rawBal) : Math.abs(rawBal);
-    const locSegments = [r.address, r.area, r.city].filter(Boolean);
-    const fullAddress = locSegments.length > 0 ? locSegments.join(', ') : (r.address || r.city || '');
-
-    const updatePayload: Record<string, any> = {
-      balance: computedBal,
-      currentBalance: computedBal,
-    };
-
-    if (hasCol('opening_balance')) updatePayload.opening_balance = Math.abs(rawBal);
-    if (hasCol('current_balance')) updatePayload.current_balance = computedBal;
-    if (hasCol('address')) updatePayload.address = fullAddress;
-    if (hasCol('province') && r.province) updatePayload.province = r.province;
-    if (r.phone) {
-      if (hasCol('phone')) updatePayload.phone = r.phone;
-      if (hasCol('cell_no')) updatePayload.cell_no = r.phone;
-      if (hasCol('phone_no')) updatePayload.phone_no = r.phone;
-    }
-    if (r.pageNo) {
-      if (hasCol('page_no')) updatePayload.page_no = r.pageNo;
-      if (hasCol('pageNo')) updatePayload.pageNo = r.pageNo;
-    }
-
-    const { error: updateErr } = await supabase
-      .from('vendors')
-      .update(updatePayload)
-      .eq('id', r.existingId);
-
-    if (updateErr) {
-      console.warn(`Failed to update vendor ${r.name}:`, updateErr);
-    } else {
-      updatedCount++;
-    }
-  }
-
-  // 3. Process INSERTS for new vendors
-  if (toInsert.length > 0) {
-    // Query highest vendor code
-    let maxCodeNum = 0;
-    try {
-      const { data: codeData } = await fetchAllPages(supabase.from('vendors').select('vendor_code, vendorCode'));
-      (codeData || []).forEach((v: any) => {
-        const codeStr = v.vendor_code || v.vendorCode || '';
-        const match = String(codeStr).match(/2010-(\d+)/);
-        if (match && match[1]) {
-          const num = parseInt(match[1], 10);
-          if (num > maxCodeNum) maxCodeNum = num;
-        }
+  for (const r of rows) {
+    if (!r.isValid) {
+      skippedCount += 1;
+      results.push({
+        id: r.id,
+        name: r.name || '(Missing Name)',
+        accountCode: r.accountCode || '-',
+        openingBalance: r.balance,
+        voucherNo: '-',
+        status: 'skipped',
+        message: r.validationError || 'Missing required fields',
       });
-    } catch (_) {}
+      continue;
+    }
 
-    const insertPayloads = toInsert.map((r, i) => {
-      const item: any = {};
-      const setCol = (key: string, val: any) => {
-        const exacts = getExactCols(key);
-        if (exacts.length > 0) {
-          exacts.forEach((c) => {
-            item[c] = val;
-          });
-        }
-      };
+    if (skipDupes && (r.isExisting || r.isInFileDuplicate)) {
+      skippedCount += 1;
+      results.push({
+        id: r.id,
+        name: r.name,
+        accountCode: r.accountCode || '-',
+        openingBalance: r.balance,
+        voucherNo: '-',
+        status: 'skipped',
+        message: r.isExisting ? 'Already exists in database' : 'Duplicate row in uploaded file',
+      });
+      continue;
+    }
 
-      const rawBal = Number(r.balance) || 0;
-      const computedBal = r.balanceNature === 'Debit' ? -Math.abs(rawBal) : Math.abs(rawBal);
-      const locSegments = [r.address, r.area, r.city].filter(Boolean);
-      const fullAddress = locSegments.length > 0 ? locSegments.join(', ') : (r.address || r.city || '');
-      const assignedCode = `2010-${String(maxCodeNum + i + 1).padStart(3, '0')}`;
-
-      if (dbColumns.length === 0) {
-        item['vendor_name'] = r.name;
-        item['name'] = r.name;
-        if (r.companyName) item['company_name'] = r.companyName;
-        item['vendor_code'] = assignedCode;
-        item['vendorCode'] = assignedCode;
-        if (r.phone) {
-          item['phone'] = r.phone;
-          item['cell_no'] = r.phone;
-        }
-        item['address'] = fullAddress;
-        item['province'] = r.province || 'Sindh';
-        if (r.pageNo) item['page_no'] = r.pageNo;
-        item['balance'] = computedBal;
-        item['currentBalance'] = computedBal;
+    try {
+      let resolvedCityName = r.city.trim();
+      let resolvedCityId: any = null;
+      const cKey = resolvedCityName.toLowerCase();
+      if (cityMap.has(cKey)) {
+        const existingCity = cityMap.get(cKey)!;
+        resolvedCityName = existingCity.name;
+        resolvedCityId = existingCity.id;
       } else {
-        setCol('vendor_name', r.name);
-        setCol('name', r.name);
-        if (r.companyName) setCol('company_name', r.companyName);
-
-        setCol('vendor_code', assignedCode);
-        setCol('vendorCode', assignedCode);
-
-        if (r.phone) {
-          setCol('phone', r.phone);
-          setCol('cell_no', r.phone);
-          setCol('phone_no', r.phone);
+        const { data: newCity } = await supabase.from('cities').insert([{ name: resolvedCityName }]).select('id, name').maybeSingle();
+        if (newCity) {
+          resolvedCityId = newCity.id;
+          resolvedCityName = newCity.name;
+          cityMap.set(cKey, { id: newCity.id, name: newCity.name });
         }
-
-        setCol('address', fullAddress);
-        if (hasCol('province')) setCol('province', r.province || 'Sindh');
-        if (hasCol('city')) setCol('city', r.city);
-        if (hasCol('area')) setCol('area', r.area);
-
-        if (r.pageNo) {
-          setCol('page_no', r.pageNo);
-          setCol('pageNo', r.pageNo);
-        }
-
-        setCol('balance', computedBal);
-        setCol('currentBalance', computedBal);
-        setCol('current_balance', computedBal);
-        if (hasCol('opening_balance')) setCol('opening_balance', Math.abs(rawBal));
       }
 
-      return item;
-    });
+      let resolvedAreaName = r.area.trim();
+      if (resolvedAreaName && resolvedCityId) {
+        const aKey = `${resolvedCityId}::${resolvedAreaName.toLowerCase()}`;
+        if (areaMap.has(aKey)) {
+          resolvedAreaName = areaMap.get(aKey)!;
+        } else {
+          const { data: newArea } = await supabase
+            .from('areas')
+            .insert([{ name: resolvedAreaName, city_id: resolvedCityId }])
+            .select('name')
+            .maybeSingle();
+          if (newArea?.name) {
+            resolvedAreaName = newArea.name;
+            areaMap.set(aKey, newArea.name);
+          }
+        }
+      }
 
-    const { data: insertedData, error: insertErr } = await supabase
-      .from('vendors')
-      .insert(insertPayloads)
-      .select('id, vendor_name, name');
+      let assignedCode = r.accountCode.trim();
+      if (!assignedCode || usedCodes.has(assignedCode.toLowerCase())) {
+        do {
+          maxCodeNum += 1;
+          assignedCode = `2010-${String(maxCodeNum).padStart(3, '0')}`;
+        } while (usedCodes.has(assignedCode.toLowerCase()));
+      }
+      usedCodes.add(assignedCode.toLowerCase());
 
-    if (insertErr) {
-      throw insertErr;
-    } else {
-      insertedCount = insertedData?.length || toInsert.length;
+      const parsedOpeningBal = Math.abs(Number(r.balance) || 0);
+      const isDebit = r.balanceNature === 'Debit';
+      const nature = isDebit ? 'Debit' : 'Credit';
+      const signedBal = isDebit ? -parsedOpeningBal : parsedOpeningBal;
+      const locSegments = [r.address, resolvedAreaName, resolvedCityName].filter(Boolean);
+      const fullAddress = locSegments.join(', ');
+
+      const vendorPayload: any = {
+        vendor_name: r.name,
+        name: r.name,
+        vendor_code: assignedCode,
+        vendorCode: assignedCode,
+        page_no: r.pageNo || null,
+        pageNo: r.pageNo || null,
+        opening_balance: parsedOpeningBal,
+        balance: signedBal,
+        currentBalance: signedBal,
+        balance_nature: nature,
+        contact_name: r.contactPerson || null,
+        cell_no: r.phone || null,
+        phone: r.phone || null,
+        phone_no: r.officePhone || null,
+        email: r.email || null,
+        address: fullAddress || null,
+        city: resolvedCityName,
+        area: resolvedAreaName || null,
+        sub_area: resolvedCityName,
+        subArea: resolvedCityName,
+        ntn: r.ntnStrn || null,
+        ntn_strn: r.ntnStrn || null,
+        credit_terms: r.creditTerms || null,
+      };
+
+      const { error: vendErr } = await supabase.from('vendors').insert([vendorPayload]);
+      if (vendErr) throw vendErr;
+
+      const coaPayload: any = {
+        category_code: '2. LIABILITIES',
+        sub_category_code: 'Current Liabilities',
+        control_code: 'Vendor',
+        account_code: assignedCode,
+        account_title: r.name,
+        opening_balance: parsedOpeningBal,
+        balance_nature: nature,
+        notes: `Vendor ledger account for ${r.name}${parsedOpeningBal > 0 ? ` (Opening Balance: ${parsedOpeningBal} ${nature})` : ''}`,
+      };
+      const { data: existCoa } = await supabase.from('chart_of_accounts').select('id').eq('account_code', assignedCode).maybeSingle();
+      if (existCoa?.id) {
+        await supabase.from('chart_of_accounts').update(coaPayload).eq('id', existCoa.id);
+      } else {
+        await supabase.from('chart_of_accounts').insert([coaPayload]);
+      }
+
+      let voucherNo = '-';
+      if (parsedOpeningBal > 0) {
+        maxObvNum += 1;
+        voucherNo = `OBV-${String(maxObvNum).padStart(3, '0')}`;
+        const vPayload: any = {
+          voucher_no: voucherNo,
+          voucher_type: 'Journal Voucher',
+          voucher_date: new Date().toISOString().split('T')[0],
+          account_code: assignedCode,
+          account_title: r.name,
+          customerName: r.name,
+          customer_name: r.name,
+          total_amount: parsedOpeningBal,
+          debit: isDebit ? parsedOpeningBal : 0,
+          credit: !isDebit ? parsedOpeningBal : 0,
+          narration: `Opening Balance for Vendor ${r.name}`,
+          items: [
+            {
+              accountCode: assignedCode,
+              accountTitle: r.name,
+              description: `Opening Balance for Vendor ${r.name}`,
+              debit: isDebit ? parsedOpeningBal : 0,
+              credit: !isDebit ? parsedOpeningBal : 0,
+            },
+          ],
+          metadata: {
+            preset: 'PAV',
+            auto_generated: true,
+            isOpeningBalance: true,
+            balanceNature: nature,
+          },
+        };
+        await supabase.from('financial_vouchers').insert([vPayload]);
+      }
+
+      insertedCount += 1;
+      results.push({
+        id: r.id,
+        name: r.name,
+        accountCode: assignedCode,
+        openingBalance: parsedOpeningBal,
+        voucherNo,
+        status: 'added',
+        message: 'Added & synced to COA',
+      });
+    } catch (rowErr: any) {
+      failedCount += 1;
+      results.push({
+        id: r.id,
+        name: r.name,
+        accountCode: r.accountCode || '-',
+        openingBalance: r.balance,
+        voucherNo: '-',
+        status: 'failed',
+        message: rowErr?.message || 'Database insert error',
+      });
     }
   }
 
-  return { insertedCount, updatedCount };
+  return {
+    insertedCount,
+    skippedCount,
+    failedCount,
+    results,
+  };
 };

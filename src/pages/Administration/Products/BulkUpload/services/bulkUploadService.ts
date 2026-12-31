@@ -344,7 +344,7 @@ export const downloadOtherTemplate = () => {
   const sampleData = [
     {
       'CODE': 'G-VALVE-01',
-      'DESCRIPTION': 'Brass Ball Valve 1/2 Inch Heavy Duty',
+      'PRODUCT TITLE': 'Brass Ball Valve 1/2 Inch Heavy Duty',
       'PARENT CATEGORY': 'Sanitary Fittings',
       'SUB CATEGORY': 'Valves',
       'CATEGORY': 'Ball Valves',
@@ -356,7 +356,7 @@ export const downloadOtherTemplate = () => {
     },
     {
       'CODE': 'G-MIXER-04',
-      'DESCRIPTION': 'Single Lever Basin Mixer Chrome Finish',
+      'PRODUCT TITLE': 'Single Lever Basin Mixer Chrome Finish',
       'PARENT CATEGORY': 'Sanitary Ware',
       'SUB CATEGORY': 'Faucets',
       'CATEGORY': 'Basin Mixers',
@@ -368,7 +368,7 @@ export const downloadOtherTemplate = () => {
     },
     {
       'CODE': 'G-PIPE-02',
-      'DESCRIPTION': 'PPRC Pipe 25mm 4m Class A',
+      'PRODUCT TITLE': 'PPRC Pipe 25mm 4m Class A',
       'PARENT CATEGORY': 'Pipes & Fittings',
       'SUB CATEGORY': 'PPRC Pipes',
       'CATEGORY': '25mm Pipes',
@@ -390,7 +390,7 @@ export const downloadTileTemplate = () => {
   const sampleData = [
     {
       'Code': 'PT-60120-01',
-      'Description': 'Calacatta Gold Glazed Polished Porcelain',
+      'Product Title': 'Calacatta Gold Glazed Polished Porcelain',
       'Brand': 'Master',
       'Parent Category': 'Pak Tiles',
       'Sub Category': 'Porcelain',
@@ -406,7 +406,7 @@ export const downloadTileTemplate = () => {
     },
     {
       'Code': 'CT-6060-05',
-      'Description': 'Carrara White Matte Floor Tile',
+      'Product Title': 'Carrara White Matte Floor Tile',
       'Brand': 'Sonex',
       'Parent Category': 'Ch Tiles',
       'Sub Category': 'Ceramic',
@@ -422,7 +422,7 @@ export const downloadTileTemplate = () => {
     },
     {
       'Code': 'ST-3090-09',
-      'Description': 'Nero Marquina Wall Glossy Tile',
+      'Product Title': 'Nero Marquina Wall Glossy Tile',
       'Brand': 'Stile',
       'Parent Category': 'Spain Tiles',
       'Sub Category': 'Ceramic',

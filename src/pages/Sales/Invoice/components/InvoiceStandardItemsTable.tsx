@@ -248,7 +248,7 @@ export const InvoiceStandardItemsTable: React.FC<InvoiceStandardItemsTableProps>
                                     setHighlightedProdNameIndex(0);
 
                                     }}
-                                  placeholder="Search Description..."
+                                  placeholder="Search Product Title..."
                                   className="w-full bg-white dark:bg-boxdark font-bold border border-stroke dark:border-strokedark rounded p-2 pr-7 outline-none text-xs text-black dark:text-white focus:border-primary shadow-sm"
                                 />
                                 {selectedProd && (

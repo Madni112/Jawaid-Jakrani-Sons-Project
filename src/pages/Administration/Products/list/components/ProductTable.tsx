@@ -60,7 +60,7 @@ export const ProductTable: React.FC<ProductTableProps> = ({
               className="py-3.5 px-4 cursor-pointer select-none whitespace-nowrap"
               onClick={() => onSort('product_name')}
             >
-              Description {renderSortIndicator('product_name')}
+              Product Title {renderSortIndicator('product_name')}
             </th>
             <th
               className="py-3.5 px-4 cursor-pointer select-none whitespace-nowrap"

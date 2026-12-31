@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase, fetchAllPages } from '../../../Context/supabaseClient';
+import { fetchStockDataset } from '../../../utils/stockCalculator';
 import { useAuth } from '../../../Context/Auth';
 import Spinner from '../../../ui/Spinner';
 import {
@@ -166,7 +167,8 @@ export const BasicStockReportPrint: React.FC = () => {
   });
 
   const [loading, setLoading] = useState<boolean>(true);
-  const [businessName, setBusinessName] = useState<string>('Jawaid Jakwani & Sons');
+  const [calcStockData, setCalcStockData] = useState<{ whMap: Map<string, Record<string, number>>; totMap: Map<string, number>; hasBalances: boolean }>({ whMap: new Map(), totMap: new Map(), hasBalances: false });
+  const [businessName, setBusinessName] = useState<string>('AL REHMAN BEDDING STORE');
   const [productsMaster, setProductsMaster] = useState<any[]>([]);
   const [stockMap, setStockMap] = useState<Map<string, any>>(new Map());
   const [warehouseStockMap, setWarehouseStockMap] = useState<Map<string, Record<string, number>>>(new Map());
@@ -264,8 +266,8 @@ export const BasicStockReportPrint: React.FC = () => {
         const productsPromise = cachedProducts && cachedProducts.length > 0
           ? Promise.resolve({ data: cachedProducts })
           : Promise.all([
-              supabase.from('products').select('id, product_name, category, sub_category, sub_sub_category, brand, purchase_price, retail_price, uom, item_sr_no, current_stock, pieces_per_box, pcs_per_box, pieces_per_packing, product_description, loose_conversion_ratio, allow_loose_sales, loose_uom').order('id', { ascending: true }).range(0, 999),
-              supabase.from('products').select('id, product_name, category, sub_category, sub_sub_category, brand, purchase_price, retail_price, uom, item_sr_no, current_stock, pieces_per_box, pcs_per_box, pieces_per_packing, product_description, loose_conversion_ratio, allow_loose_sales, loose_uom').order('id', { ascending: true }).range(1000, 2999)
+              supabase.from('products').select('id, product_name, category, sub_category, sub_sub_category, brand, bin, purchase_price, retail_price, uom, item_sr_no, current_stock, pieces_per_box, pcs_per_box, pieces_per_packing, product_description, loose_conversion_ratio, allow_loose_sales, loose_uom').order('id', { ascending: true }).range(0, 999),
+              supabase.from('products').select('id, product_name, category, sub_category, sub_sub_category, brand, bin, purchase_price, retail_price, uom, item_sr_no, current_stock, pieces_per_box, pcs_per_box, pieces_per_packing, product_description, loose_conversion_ratio, allow_loose_sales, loose_uom').order('id', { ascending: true }).range(1000, 2999)
             ]).then(([p1, p2]) => ({ data: [...(p1.data || []), ...(p2.data || [])] }));
 
         // 3. Fetch warehouses
@@ -316,15 +318,112 @@ export const BasicStockReportPrint: React.FC = () => {
             .then(res => ({ data: res.data || [] }));
         }
 
-        const [prodRes, whRes, rpcRes, balancesRes, salesRes] = await Promise.all([
+        const grnPendingPromise = supabase
+          .from('grn_items')
+          .select('product_name, hold_qty, warehouse_name, grn_receipts!inner(status)')
+          .then(res => ({ data: res.data || [] }));
+
+        const [prodRes, whRes, rpcRes, balancesRes, salesRes, calcDataset, grnPendingRes] = await Promise.all([
           productsPromise,
           warehousesPromise,
           rpcPromise,
           balancesPromise,
-          salesPromise
+          salesPromise,
+          fetchStockDataset().catch(() => null),
+          grnPendingPromise
         ]);
 
         if (!isMounted) return;
+
+        const pendingApprovalMap = new Map<string, Array<{ wh: string; qty: number }>>();
+        (grnPendingRes?.data || []).forEach((gi: any) => {
+          const st = String(gi.grn_receipts?.status || '').trim().toLowerCase();
+          if (st !== 'approved' && st !== 'completed') {
+            const k = String(gi.product_name || '').trim().toLowerCase();
+            const wh = String(gi.warehouse_name || '').trim().toLowerCase();
+            const list = pendingApprovalMap.get(k) || [];
+            list.push({ wh, qty: Number(gi.hold_qty) || 0 });
+            pendingApprovalMap.set(k, list);
+          }
+        });
+        (window as any).__zacPendingApprovalMap = pendingApprovalMap;
+
+        const inwardMap = new Map<string, number>();
+        if (calcDataset) {
+          const addIn = (name: string, qty: number) => {
+            const k = String(name || '').trim().toLowerCase();
+            if (!k || !qty) return;
+            inwardMap.set(k, (inwardMap.get(k) || 0) + qty);
+          };
+          (calcDataset.purchases || []).forEach((pur: any) => {
+            const pt = String(pur.payment_term || '').trim().toLowerCase();
+            if (['cancel', 'cancelled', 'deleted', 'draft'].includes(pt)) return;
+            const meta = pur.metadata || {};
+            if (meta.grn_id || (Array.isArray(meta.grn_ids) && meta.grn_ids.length > 0)) return;
+            const items = Array.isArray(pur.items) ? pur.items : [];
+            items.forEach((it: any) => addIn(it.itemName || it.product_name, Number(it.qty ?? it.quantity ?? 0)));
+          });
+          (calcDataset.grnReceipts || []).forEach((grn: any) => {
+            const st = String(grn.status || '').trim().toLowerCase();
+            if (st !== 'approved' && st !== 'completed') return;
+            const items = Array.isArray(grn.items) ? grn.items : [];
+            items.forEach((it: any) => addIn(it.product_name || it.itemName, Number(it.received_qty ?? it.qty ?? it.quantity ?? 0)));
+          });
+          (calcDataset.sReturns || []).forEach((sr: any) => {
+            const items = Array.isArray(sr.items) ? sr.items : [];
+            items.forEach((it: any) => addIn(it.itemName || it.product_name, Number(it.qty ?? it.quantity ?? 0)));
+          });
+          (calcDataset.stockTransfers || []).forEach((tr: any) => {
+            const items = Array.isArray(tr.items) ? tr.items : [];
+            items.forEach((it: any) => addIn(it.itemName || it.product_name, Number(it.qty ?? it.quantity ?? 0)));
+          });
+        }
+        (window as any).__zacInwardMap = inwardMap;
+
+        const outwardMap = new Map<string, number>();
+        const openingMap = new Map<string, number>();
+        if (calcDataset) {
+          const addOut = (name: string, qty: number) => {
+            const k = String(name || '').trim().toLowerCase();
+            if (!k || !qty) return;
+            outwardMap.set(k, (outwardMap.get(k) || 0) + qty);
+          };
+          (calcDataset.sales || []).forEach((si: any) => {
+            const items = Array.isArray(si.items) ? si.items : [];
+            items.forEach((it: any) => addOut(it.itemName || it.product_name, Number(it.qty ?? it.quantity ?? 0)));
+          });
+          (calcDataset.pReturns || []).forEach((pr: any) => {
+            const items = Array.isArray(pr.items) ? pr.items : [];
+            items.forEach((it: any) => addOut(it.itemName || it.product_name, Number(it.qty ?? it.quantity ?? 0)));
+          });
+          (calcDataset.stockTransfers || []).forEach((tr: any) => {
+            const items = Array.isArray(tr.items) ? tr.items : [];
+            items.forEach((it: any) => addOut(it.itemName || it.product_name, Number(it.qty ?? it.quantity ?? 0)));
+          });
+          (calcDataset.openStocks || []).forEach((os: any) => {
+            const k = String(os.product_name || os.itemName || '').trim().toLowerCase();
+            const q = Number(os.qty) || Number(os.quantity) || 0;
+            if (k && q) openingMap.set(k, (openingMap.get(k) || 0) + q);
+          });
+        }
+        (window as any).__zacOutwardMap = outwardMap;
+        (window as any).__zacOpeningMap = openingMap;
+
+        const calcWhMap = new Map<string, Record<string, number>>();
+        const calcTotalMap = new Map<string, number>();
+        const hasCalcBalances = Boolean(calcDataset?.balancesMode && Array.isArray(calcDataset?.balances));
+        if (hasCalcBalances) {
+          calcDataset.balances.forEach((b: any) => {
+            const k = String(b.product_name || '').trim().toLowerCase();
+            const wh = String(b.warehouse_name || 'Global Pool').trim();
+            const q = Number(b.quantity) || 0;
+            if (!calcWhMap.has(k)) calcWhMap.set(k, {});
+            const rec = calcWhMap.get(k)!;
+            rec[wh] = (rec[wh] || 0) + q;
+            calcTotalMap.set(k, (calcTotalMap.get(k) || 0) + q);
+          });
+        }
+        setCalcStockData({ whMap: calcWhMap, totMap: calcTotalMap, hasBalances: hasCalcBalances });
 
         const loadedProds = prodRes.data || [];
         const loadedWhs = (whRes.data || [])
@@ -467,29 +566,43 @@ export const BasicStockReportPrint: React.FC = () => {
   const stockRows = useMemo(() => {
     if (!productsMaster || productsMaster.length === 0) return [];
 
+    const searchParams = new URLSearchParams(location.search);
+    const parseCsvParam = (key: string) => {
+      const v = searchParams.get(key);
+      return v ? v.split(',').map((s) => s.trim()).filter(Boolean) : [];
+    };
+
     // Filter sets
-    const targetParentCats = criteria?.parentCategories && criteria.parentCategories.length > 0
-      ? new Set(criteria.parentCategories.map((c) => c.toLowerCase().trim()))
+    const pcatList = criteria?.parentCategories && criteria.parentCategories.length > 0 ? criteria.parentCategories : parseCsvParam('pcat');
+    const targetParentCats = pcatList.length > 0
+      ? new Set(pcatList.map((c) => c.toLowerCase().trim()))
       : null;
 
-    const targetSubCats = criteria?.subCategories && criteria.subCategories.length > 0
-      ? new Set(criteria.subCategories.map((c) => c.toLowerCase().trim()))
+    const scatList = criteria?.subCategories && criteria.subCategories.length > 0 ? criteria.subCategories : parseCsvParam('scat');
+    const targetSubCats = scatList.length > 0
+      ? new Set(scatList.map((c) => c.toLowerCase().trim()))
       : null;
 
     const targetLeafCats = criteria?.categories && criteria.categories.length > 0
       ? new Set(criteria.categories.map((c) => c.toLowerCase().trim()))
       : null;
 
-    const targetProductNames = criteria?.productNames && criteria.productNames.length > 0
-      ? new Set(criteria.productNames.map((p) => p.toLowerCase().trim()))
+    const prodList = criteria?.productNames && criteria.productNames.length > 0
+      ? criteria.productNames
       : criteria?.products && criteria.products.length > 0
-      ? new Set(criteria.products.map((p) => p.toLowerCase().trim()))
+      ? criteria.products
+      : parseCsvParam('prod');
+    const targetProductNames = prodList.length > 0
+      ? new Set(prodList.map((p) => p.toLowerCase().trim()))
       : null;
 
-    const targetBrands = criteria?.brands && criteria.brands.length > 0
-      ? new Set(criteria.brands.map((b) => b.toLowerCase().trim()))
+    const brandList = criteria?.brands && criteria.brands.length > 0
+      ? criteria.brands
       : criteria?.brand && criteria.brand !== 'All'
-      ? new Set([criteria.brand.toLowerCase().trim()])
+      ? [criteria.brand]
+      : parseCsvParam('brand');
+    const targetBrands = brandList.length > 0
+      ? new Set(brandList.map((b) => b.toLowerCase().trim()))
       : null;
 
     const targetColors = criteria?.colors && criteria.colors.length > 0
@@ -498,19 +611,36 @@ export const BasicStockReportPrint: React.FC = () => {
       ? new Set([criteria.color.toLowerCase().trim()])
       : null;
 
-    const targetWarehouses = criteria?.warehouses && criteria.warehouses.length > 0
-      ? new Set(criteria.warehouses.map((w) => w.toLowerCase().trim()))
+    const urlWh = new URLSearchParams(location.search).get('wh');
+    const urlWhList = urlWh ? urlWh.split(',').map((s) => s.trim()).filter(Boolean) : [];
+    const rawWhList = criteria?.warehouses && criteria.warehouses.length > 0
+      ? criteria.warehouses
+      : urlWhList.length > 0
+      ? urlWhList
       : criteria?.warehouse && criteria.warehouse !== 'All'
-      ? new Set([criteria.warehouse.toLowerCase().trim()])
+      ? [criteria.warehouse]
+      : null;
+    const targetWarehouses = rawWhList
+      ? new Set(
+          rawWhList.flatMap((w) => {
+            const key = String(w).toLowerCase().trim();
+            const matched = (warehousesList || []).find(
+              (wl: any) => String(wl.id || '').toLowerCase().trim() === key || String(wl.name || '').toLowerCase().trim() === key
+            );
+            return matched ? [key, String(matched.name || '').toLowerCase().trim()] : [key];
+          })
+        )
       : null;
 
-    // Deduplicate master products by lowercase product_name to ensure clean reporting
-    const seenNames = new Set<string>();
+    // Deduplicate master products by lowercase product_name + item_sr_no to match filter counts
+    const seenKeys = new Set<string>();
     const uniqueProducts: any[] = [];
     productsMaster.forEach((p) => {
       const n = String(p.product_name || '').trim().toLowerCase();
-      if (!n || seenNames.has(n)) return;
-      seenNames.add(n);
+      const c = String(p.item_sr_no || '').trim().toLowerCase();
+      const dedupKey = `${n}:::${c}`;
+      if (!n || seenKeys.has(dedupKey)) return;
+      seenKeys.add(dedupKey);
       uniqueProducts.push(p);
     });
 
@@ -520,7 +650,7 @@ export const BasicStockReportPrint: React.FC = () => {
       const parentCat = String(p.sub_sub_category || p.parent_category || '').trim();
       const subCat = String(p.sub_category || '').trim();
       const leafCat = String(p.category || '').trim();
-      const brand = String(p.brand || '').trim();
+      const brand = String(p.brand || p.brand_name || p.bin || '').trim();
       const color = extractProductColor(p) || 'General';
 
       // Stock from RPC calculation
@@ -546,17 +676,47 @@ export const BasicStockReportPrint: React.FC = () => {
       }
 
       // Warehouse distribution breakdown
-      const whBreakdown = warehouseStockMap.get(pNameClean) || warehouseStockMap.get(pNameLower) || {};
+      let whBreakdown = warehouseStockMap.get(pNameClean) || warehouseStockMap.get(pNameLower) || {};
+      const todayStr = new Date().toISOString().split('T')[0];
+      const isPastDate = Boolean((criteria?.dateTo && criteria.dateTo < todayStr) || (criteria?.asOfDate && criteria.asOfDate < todayStr));
+      if (!isPastDate && (window as any).__zacInwardMap) {
+        const mappedIn = (window as any).__zacInwardMap.get(pNameLower) ?? (window as any).__zacInwardMap.get(pNameClean);
+        if (mappedIn !== undefined) {
+          totalIn = mappedIn;
+        }
+      }
+      if (!isPastDate && (window as any).__zacOutwardMap) {
+        const mappedOut = (window as any).__zacOutwardMap.get(pNameLower) ?? (window as any).__zacOutwardMap.get(pNameClean);
+        if (mappedOut !== undefined) {
+          totalOut = mappedOut;
+        }
+      }
+      if (!isPastDate && (window as any).__zacOpeningMap) {
+        const mappedOpen = (window as any).__zacOpeningMap.get(pNameLower) ?? (window as any).__zacOpeningMap.get(pNameClean);
+        if (mappedOpen !== undefined) {
+          openingStock = mappedOpen;
+        }
+      }
+      if (!isPastDate && calcStockData.hasBalances) {
+        whBreakdown = calcStockData.whMap.get(pNameClean) || calcStockData.whMap.get(pNameLower) || {};
+      }
 
       // If warehouse filter is specified, calculate stock specific to selected warehouse(s)
-      let effectiveStock = calculatedStock;
+      let effectiveStock = criteria?.excludeHoldItems
+        ? Object.values(whBreakdown).reduce((sum, q) => sum + q, 0)
+        : (!isPastDate && calcStockData.hasBalances
+            ? (calcStockData.totMap.get(pNameClean) ?? calcStockData.totMap.get(pNameLower) ?? 0)
+            : calculatedStock);
       if (targetWarehouses) {
+        const filteredWh: Record<string, number> = {};
         effectiveStock = 0;
         Object.entries(whBreakdown).forEach(([whName, q]) => {
           if (targetWarehouses.has(whName.toLowerCase().trim())) {
+            filteredWh[whName] = q;
             effectiveStock += q;
           }
         });
+        whBreakdown = filteredWh;
       }
 
       // Price and Valuation calculations
@@ -603,6 +763,10 @@ export const BasicStockReportPrint: React.FC = () => {
         status,
         openingStock,
         totalIn,
+        pendingApprovalQty: (() => {
+          const entries = ((window as any).__zacPendingApprovalMap?.get(pNameClean) || (window as any).__zacPendingApprovalMap?.get(pNameLower) || []) as Array<{ wh: string; qty: number }>;
+          return entries.reduce((sum, e) => (!targetWarehouses || targetWarehouses.has(e.wh)) ? sum + e.qty : sum, 0);
+        })(),
         totalOut,
         salesVelocity,
         rawProduct: p
@@ -612,7 +776,8 @@ export const BasicStockReportPrint: React.FC = () => {
     // Apply Filters
     const filtered = rows.filter((row) => {
       // 1. Parent category filter
-      if (targetParentCats && !targetParentCats.has(row.parent_category.toLowerCase())) {
+      const pCatVal = String(row.parent_category || row.sub_sub_category || row.category || '').toLowerCase().trim();
+      if (targetParentCats && !targetParentCats.has(pCatVal)) {
         return false;
       }
       // 2. Sub-category filter
@@ -640,10 +805,11 @@ export const BasicStockReportPrint: React.FC = () => {
         return false;
       }
       // 8. Report Type specific constraints
-      if (criteria?.reportType === 'reorder' && row.availableStock > 5) {
-        return false; // Only show low stock or reorder candidates
+      const activeReportType = criteria?.reportType || searchParams.get('type') || 'balance';
+      if (activeReportType === 'reorder' && row.status !== 'LOW STOCK') {
+        return false; // Only show low stock items (0 < stock <= reorder level)
       }
-      if (criteria?.reportType === 'dead' && row.availableStock > 0) {
+      if (activeReportType === 'dead' && row.availableStock > 0) {
         return false; // Only show zero/dead stock
       }
 
@@ -654,8 +820,56 @@ export const BasicStockReportPrint: React.FC = () => {
   }, [productsMaster, stockMap, warehouseStockMap, criteria, salesVelocityMap]);
 
   // ── SORTING ──
+  const [tableSort, setTableSort] = useState<{ key: string; dir: 'asc' | 'desc' } | null>(null);
+  const [warehouseOrderMode, setWarehouseOrderMode] = useState<'a_z' | 'shop_first' | 'z_a'>('a_z');
+
+  const handleHeaderSort = (key: string) => {
+    setTableSort((prev) => {
+      if (prev && prev.key === key) {
+        return { key, dir: prev.dir === 'asc' ? 'desc' : 'asc' };
+      }
+      return { key, dir: 'asc' };
+    });
+  };
+
+  const renderSortArrow = (key: string) => {
+    if (!tableSort || tableSort.key !== key) return <span className="ml-1 opacity-40 text-[9px]">↕</span>;
+    return <span className="ml-1 text-[10px]">{tableSort.dir === 'asc' ? '▲' : '▼'}</span>;
+  };
+
   const sortedRows = useMemo(() => {
     const list = [...stockRows];
+    if (tableSort) {
+      const mul = tableSort.dir === 'asc' ? 1 : -1;
+      return list.sort((a, b) => {
+        switch (tableSort.key) {
+          case 'sku':
+            return mul * String(a.sku || '').localeCompare(String(b.sku || ''));
+          case 'product_name':
+            return mul * String(a.product_name || '').localeCompare(String(b.product_name || ''));
+          case 'category':
+            return mul * `${a.parent_category} ${a.sub_category} ${a.leaf_category}`.localeCompare(`${b.parent_category} ${b.sub_category} ${b.leaf_category}`);
+          case 'brand':
+            return mul * String(a.brand || '').localeCompare(String(b.brand || ''));
+          case 'rate': {
+            const ra = valuationBasis === 'retail' ? a.retailPrice : a.costPrice;
+            const rb = valuationBasis === 'retail' ? b.retailPrice : b.costPrice;
+            return mul * (ra - rb);
+          }
+          case 'availableStock':
+            return mul * (a.availableStock - b.availableStock);
+          case 'valuation': {
+            const va = valuationBasis === 'retail' ? a.totalRetailValuation : a.totalValuation;
+            const vb = valuationBasis === 'retail' ? b.totalRetailValuation : b.totalValuation;
+            return mul * (va - vb);
+          }
+          case 'status':
+            return mul * String(a.status || '').localeCompare(String(b.status || ''));
+          default:
+            return 0;
+        }
+      });
+    }
     if (!criteria?.sortBy) return list;
 
     switch (criteria.sortBy) {
@@ -678,7 +892,7 @@ export const BasicStockReportPrint: React.FC = () => {
       default:
         return list;
     }
-  }, [stockRows, criteria?.sortBy]);
+  }, [stockRows, criteria?.sortBy, tableSort, valuationBasis]);
 
   // ── OVERALL TOP KPI TOTALS ──
   const kpiTotals = useMemo(() => {
@@ -1024,13 +1238,11 @@ export const BasicStockReportPrint: React.FC = () => {
       `"${row.status.toUpperCase()}"`
     ]);
 
-    const csvContent =
-      'data:text/csv;charset=utf-8,\uFEFF' +
-      [headers.join(','), ...csvRows.map((e) => e.join(','))].join('\n');
-
-    const encodedUri = encodeURI(csvContent);
+    const csvBody = '\uFEFF' + [headers.join(','), ...csvRows.map((e) => e.join(','))].join('\n');
+    const blob = new Blob([csvBody], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
+    link.setAttribute('href', url);
     link.setAttribute(
       'download',
       `Basic_Stock_Report_${criteria?.reportType || 'balance'}_${new Date().toISOString().split('T')[0]}.csv`
@@ -1038,6 +1250,7 @@ export const BasicStockReportPrint: React.FC = () => {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   const handlePrint = () => {
@@ -1084,11 +1297,19 @@ export const BasicStockReportPrint: React.FC = () => {
           : 'bg-[#f8fafc] text-gray-900 font-sans'
       } p-4 sm:p-6 lg:p-8 print:p-2 print:bg-white`}
     >
+      <style>{`
+        @media print {
+          @page {
+            size: A4 landscape;
+            margin: 8mm;
+          }
+        }
+      `}</style>
       {/* ── TOP ACTION BAR (HIDDEN IN PRINT) ── */}
       <div className="max-w-7xl mx-auto mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
         <button
           type="button"
-          onClick={() => navigate('/basic-stock-report')}
+          onClick={() => navigate('/basic-stock-report', { state: { criteria } })}
           className="flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-gray-700 dark:text-gray-200 bg-white dark:bg-boxdark border border-stroke dark:border-strokedark rounded-xl shadow-2xs hover:bg-gray-100 dark:hover:bg-meta-4 transition cursor-pointer"
         >
           <MdArrowBack size={16} />
@@ -1096,6 +1317,20 @@ export const BasicStockReportPrint: React.FC = () => {
         </button>
 
         <div className="flex items-center gap-2">
+          {criteria?.reportType === 'warehouse' && (
+            <button
+              type="button"
+              onClick={() =>
+                setWarehouseOrderMode((prev) =>
+                  prev === 'a_z' ? 'shop_first' : prev === 'shop_first' ? 'z_a' : 'a_z'
+                )
+              }
+              className="px-3 py-2 text-xs font-bold text-gray-700 dark:text-gray-200 bg-white dark:bg-boxdark border border-stroke dark:border-strokedark rounded-xl shadow-2xs hover:bg-gray-100 dark:hover:bg-meta-4 transition cursor-pointer"
+              title="Toggle warehouse location order"
+            >
+              Locations: {warehouseOrderMode === 'a_z' ? 'A-Z' : warehouseOrderMode === 'shop_first' ? 'SHOP First' : 'Z-A'}
+            </button>
+          )}
           {/* Quick Sort Order Selector */}
           <div className="inline-flex items-center gap-1.5 p-1 rounded-xl border border-stroke dark:border-strokedark bg-white dark:bg-boxdark text-xs">
             <span className="text-[10px] text-gray-400 font-bold uppercase pl-1">Sort:</span>
@@ -1899,7 +2134,17 @@ export const BasicStockReportPrint: React.FC = () => {
         {/* ── PERSPECTIVE VIEW: WAREHOUSE-WISE GROUPING ── */}
         {criteria?.reportType === 'warehouse' && (
           <div className="space-y-6 mb-6">
-            {groupedByWarehouse.map((whGrp, wIdx) => {
+            {[...groupedByWarehouse].sort((a, b) => {
+              if (warehouseOrderMode === 'shop_first') {
+                const aShop = a.warehouseName.toLowerCase().includes('shop') ? 0 : 1;
+                const bShop = b.warehouseName.toLowerCase().includes('shop') ? 0 : 1;
+                if (aShop !== bShop) return aShop - bShop;
+              }
+              if (warehouseOrderMode === 'z_a') {
+                return b.warehouseName.localeCompare(a.warehouseName);
+              }
+              return a.warehouseName.localeCompare(b.warehouseName);
+            }).map((whGrp, wIdx) => {
               const isWhCollapsed = collapsedCategories.has(whGrp.warehouseName);
               return (
               <div
@@ -1943,16 +2188,35 @@ export const BasicStockReportPrint: React.FC = () => {
                     <thead>
                       <tr className="bg-slate-50 text-[11px] font-extrabold text-slate-600 uppercase border-b border-slate-200">
                         <th className="py-2 px-3 w-10">S#</th>
-                        <th className="py-2 px-3">SKU</th>
-                        <th className="py-2 px-3">Product Title</th>
-                        <th className="py-2 px-3">Category</th>
-                        <th className="py-2 px-3 text-right">{valuationBasis === 'retail' ? 'Retail Price' : 'Cost Price'}</th>
-                        <th className="py-2 px-3 text-right">Warehouse Qty</th>
-                        <th className="py-2 px-3 text-right">Valuation ({valuationBasis === 'retail' ? 'Retail' : 'Cost'})</th>
+                        <th onClick={() => handleHeaderSort('sku')} className="py-2 px-3 cursor-pointer select-none hover:opacity-80">SKU{renderSortArrow('sku')}</th>
+                        <th onClick={() => handleHeaderSort('product_name')} className="py-2 px-3 cursor-pointer select-none hover:opacity-80">Product Title{renderSortArrow('product_name')}</th>
+                        <th onClick={() => handleHeaderSort('category')} className="py-2 px-3 cursor-pointer select-none hover:opacity-80">Category{renderSortArrow('category')}</th>
+                        <th onClick={() => handleHeaderSort('rate')} className="py-2 px-3 text-right cursor-pointer select-none hover:opacity-80">{valuationBasis === 'retail' ? 'Retail Price' : 'Cost Price'}{renderSortArrow('rate')}</th>
+                        <th onClick={() => handleHeaderSort('availableStock')} className="py-2 px-3 text-right cursor-pointer select-none hover:opacity-80">Warehouse Qty{renderSortArrow('availableStock')}</th>
+                        <th onClick={() => handleHeaderSort('valuation')} className="py-2 px-3 text-right cursor-pointer select-none hover:opacity-80">Valuation ({valuationBasis === 'retail' ? 'Retail' : 'Cost'}){renderSortArrow('valuation')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {whGrp.items.map((it, idx) => (
+                      {(tableSort ? [...whGrp.items].sort((a, b) => {
+                        const mul = tableSort.dir === 'asc' ? 1 : -1;
+                        switch (tableSort.key) {
+                          case 'sku': return mul * String(a.product.sku || '').localeCompare(String(b.product.sku || ''));
+                          case 'product_name': return mul * String(a.product.product_name || '').localeCompare(String(b.product.product_name || ''));
+                          case 'category': return mul * `${a.product.parent_category} ${a.product.sub_category}`.localeCompare(`${b.product.parent_category} ${b.product.sub_category}`);
+                          case 'rate': {
+                            const ra = valuationBasis === 'retail' ? a.product.retailPrice : a.product.costPrice;
+                            const rb = valuationBasis === 'retail' ? b.product.retailPrice : b.product.costPrice;
+                            return mul * (ra - rb);
+                          }
+                          case 'availableStock': return mul * (a.qty - b.qty);
+                          case 'valuation': {
+                            const va = valuationBasis === 'retail' ? a.qty * a.product.retailPrice : a.qty * a.product.costPrice;
+                            const vb = valuationBasis === 'retail' ? b.qty * b.product.retailPrice : b.qty * b.product.costPrice;
+                            return mul * (va - vb);
+                          }
+                          default: return 0;
+                        }
+                      }) : whGrp.items).map((it, idx) => (
                         <React.Fragment key={it.product.id}>
                           <tr
                             className="hover:bg-slate-50/70 transition cursor-pointer"
@@ -2029,20 +2293,21 @@ export const BasicStockReportPrint: React.FC = () => {
                   } text-[11px] font-extrabold uppercase border-b border-slate-200 tracking-wider`}
                 >
                   <th className="py-2.5 px-3 w-10">S#</th>
-                  <th className="py-2.5 px-3">SKU</th>
-                  <th className="py-2.5 px-3">Product Title</th>
-                  <th className="py-2.5 px-3">Category Hierarchy</th>
-                  <th className="py-2.5 px-3">Brand &amp; Color</th>
+                  <th onClick={() => handleHeaderSort('sku')} className="py-2.5 px-3 cursor-pointer select-none hover:opacity-80">SKU{renderSortArrow('sku')}</th>
+                  <th onClick={() => handleHeaderSort('product_name')} className="py-2.5 px-3 cursor-pointer select-none hover:opacity-80">Product Title{renderSortArrow('product_name')}</th>
+                  <th onClick={() => handleHeaderSort('category')} className="py-2.5 px-3 cursor-pointer select-none hover:opacity-80">Category Hierarchy{renderSortArrow('category')}</th>
+                  <th onClick={() => handleHeaderSort('brand')} className="py-2.5 px-3 cursor-pointer select-none hover:opacity-80">Brand &amp; Color{renderSortArrow('brand')}</th>
                   <th className="py-2.5 px-3">Warehouses Breakdown</th>
-                  <th className="py-2.5 px-3 text-right">{valuationBasis === 'retail' ? 'Retail Rate' : 'Cost Rate'}</th>
-                  <th className="py-2.5 px-3 text-right">On Hand</th>
-                  <th className="py-2.5 px-3 text-right">Valuation ({valuationBasis === 'retail' ? 'Retail' : 'Cost'})</th>
-                  <th className="py-2.5 px-3 text-center">
+                  <th onClick={() => handleHeaderSort('rate')} className="py-2.5 px-3 text-right cursor-pointer select-none hover:opacity-80">{valuationBasis === 'retail' ? 'Retail Rate' : 'Cost Rate'}{renderSortArrow('rate')}</th>
+                  <th onClick={() => handleHeaderSort('availableStock')} className="py-2.5 px-3 text-right cursor-pointer select-none hover:opacity-80">On Hand{renderSortArrow('availableStock')}</th>
+                  <th onClick={() => handleHeaderSort('valuation')} className="py-2.5 px-3 text-right cursor-pointer select-none hover:opacity-80">Valuation ({valuationBasis === 'retail' ? 'Retail' : 'Cost'}){renderSortArrow('valuation')}</th>
+                  <th onClick={() => handleHeaderSort('status')} className="py-2.5 px-3 text-center cursor-pointer select-none hover:opacity-80">
                     {criteria?.reportType === 'reorder'
                       ? 'Last Sold / Monthly Demand'
                       : criteria?.reportType === 'dead'
                       ? 'Stockout Audit / Demand'
                       : 'Status'}
+                    {renderSortArrow('status')}
                   </th>
                 </tr>
               </thead>
@@ -2200,6 +2465,9 @@ export const BasicStockReportPrint: React.FC = () => {
                               <div className="flex items-center gap-3 font-mono text-[10px] text-slate-600">
                                 <span>Opening Stock: <strong className="text-slate-800">{formatStockQty(row.openingStock, row.rawProduct, true)}</strong></span>
                                 <span>Total Inward: <strong className="text-emerald-700">+{formatStockQty(row.totalIn, row.rawProduct, true)}</strong></span>
+                                {(row as any).pendingApprovalQty > 0 && (
+                                  <span className="text-amber-600 font-semibold">(Pending approval: {(row as any).pendingApprovalQty})</span>
+                                )}
                                 <span>Total Outward: <strong className="text-rose-700">-{formatStockQty(row.totalOut, row.rawProduct, true)}</strong></span>
                                 <span>Net Available: <strong className="text-slate-900">{formatStockQty(row.availableStock, row.rawProduct, true)}</strong></span>
                               </div>
@@ -2336,6 +2604,11 @@ export const BasicStockReportPrint: React.FC = () => {
                     <span className="font-mono font-black text-sm text-emerald-700">
                       +{inspectedProduct.totalIn.toLocaleString()}
                     </span>
+                    {(inspectedProduct as any).pendingApprovalQty > 0 && (
+                      <span className="block text-[9px] text-amber-600 font-semibold mt-0.5">
+                        Pending approval: {(inspectedProduct as any).pendingApprovalQty.toLocaleString()}
+                      </span>
+                    )}
                   </div>
                   <div className="p-2.5 rounded-lg border border-slate-200 bg-rose-50/50 text-center">
                     <span className="text-[10px] text-rose-600 font-bold block">Total Outward</span>

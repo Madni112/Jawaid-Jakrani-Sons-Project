@@ -117,7 +117,7 @@ export const InvoiceReturnItemsSection: React.FC<InvoiceReturnItemsSectionProps>
                     <thead className="bg-rose-50/70 dark:bg-rose-950/40 text-[10px] font-black uppercase text-rose-900 dark:text-rose-300 border-b border-rose-200 dark:border-rose-800">
                       <tr>
                         <th className="p-2 w-8 text-center">S#</th>
-                        <th className="p-2 min-w-[240px]">Returned Product (Name / Code)</th>
+                        <th className="p-2 min-w-[240px]">Returned Product Title / Code</th>
                         <th className="p-2 w-32 text-center">Return Qty</th>
                         <th className="p-2 w-32 text-right">Return Rate (RP)</th>
                         <th className="p-2 w-36 text-right pr-4">Line Credit Total</th>

@@ -7,6 +7,7 @@ interface InvoiceHeaderProps {
   hasAttempted: boolean;
   currentPrefix: string;
   rawSuffix: string;
+  defaultInvoiceNo?: string;
   isSalesman: boolean;
   matchedSalesman: string;
   currentSalesmanName: string;
@@ -36,8 +37,7 @@ export const InvoiceHeader: React.FC<InvoiceHeaderProps> = ({
   values,
   errors,
   hasAttempted,
-  currentPrefix,
-  rawSuffix,
+  defaultInvoiceNo = 'INV-0001',
   isSalesman,
   matchedSalesman,
   currentSalesmanName,
@@ -66,38 +66,35 @@ export const InvoiceHeader: React.FC<InvoiceHeaderProps> = ({
     <>
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4 bg-gray-50 dark:bg-meta-4/5 p-4 rounded-sm border border-stroke dark:border-strokedark">
         <div className="md:col-span-5">
-          <label className="block font-bold text-gray-500 mb-1">Invoice Number #: *</label>
-          <div className={`flex items-center rounded border overflow-hidden bg-white dark:bg-boxdark ${hasAttempted && errors.invoiceNo ? 'border-red-500 bg-red-50/10' : 'border-stroke dark:border-strokedark focus-within:border-primary'}`}>
-            <span className="px-3 py-2 bg-slate-100 dark:bg-slate-800 text-emerald-800 dark:text-emerald-300 font-mono font-black text-xs sm:text-sm border-r border-stroke dark:border-strokedark select-none whitespace-nowrap shrink-0 flex items-center justify-center">
-              {currentPrefix || <span className="text-gray-400 font-normal text-xs">Prefix-</span>}
-            </span>
-            <input 
-              type="text" 
-              inputMode="numeric"
-              pattern="[0-9]*"
-              name="invoiceNo" 
-              placeholder={currentPrefix ? "e.g. 001 or 26388" : "Select salesman first"} 
-              value={rawSuffix} 
-              onKeyDown={(e) => {
-                if (
-                  !/[\d]/.test(e.key) &&
-                  !['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'Tab', 'Enter'].includes(e.key) &&
-                  !e.ctrlKey &&
-                  !e.metaKey
-                ) {
-                  e.preventDefault();
-                }
-              }}
-              onChange={(e) => {
-                const digitsOnly = e.target.value.replace(/\D/g, '');
-                if (currentPrefix) {
-                  setFieldValue('invoiceNo', `${currentPrefix}${digitsOnly}`);
-                } else {
-                  setFieldValue('invoiceNo', digitsOnly);
-                }
-              }} 
-              className="w-full min-w-0 p-2 text-sm bg-transparent font-bold outline-none text-black dark:text-white placeholder:font-normal placeholder:text-xs placeholder:text-gray-400 font-mono" 
+          <div className="flex items-center justify-between mb-1">
+            <label className="block font-bold text-gray-500">Invoice Number #: *</label>
+            {!editData && defaultInvoiceNo && values.invoiceNo !== defaultInvoiceNo && (
+              <button
+                type="button"
+                onClick={() => setFieldValue('invoiceNo', defaultInvoiceNo)}
+                className="text-[10px] text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 font-bold hover:underline cursor-pointer"
+                title="Reset to auto-suggested number"
+              >
+                Auto: {defaultInvoiceNo}
+              </button>
+            )}
+          </div>
+          <div className="relative">
+            <input
+              type="text"
+              name="invoiceNo"
+              placeholder="e.g. INV-0001 or custom #"
+              value={values.invoiceNo}
+              onChange={handleChange}
+              className={`w-full rounded border p-2 pr-16 text-sm bg-white dark:bg-boxdark font-mono font-black outline-none text-emerald-800 dark:text-emerald-300 placeholder:font-normal placeholder:text-xs placeholder:text-gray-400 ${
+                hasAttempted && errors.invoiceNo
+                  ? 'border-red-500 bg-red-50/10'
+                  : 'border-stroke dark:border-strokedark focus:border-primary'
+              }`}
             />
+            <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[9px] bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300 px-1.5 py-0.5 rounded font-sans uppercase font-bold pointer-events-none">
+              {!editData && values.invoiceNo === defaultInvoiceNo ? 'Auto' : 'Manual'}
+            </span>
           </div>
           {hasAttempted && errors.invoiceNo && <p className="text-red-500 text-xs font-bold mt-1">{String(errors.invoiceNo)}</p>}
         </div>
@@ -139,12 +136,6 @@ export const InvoiceHeader: React.FC<InvoiceHeaderProps> = ({
               onChange={(e) => {
                 const selectedSm = e.target.value;
                 setFieldValue('salesman', selectedSm);
-                const newPrefix = getSalesmanPrefix(selectedSm, salesmenList);
-                if (rawSuffix) {
-                  setFieldValue('invoiceNo', newPrefix ? `${newPrefix}${rawSuffix}` : rawSuffix);
-                } else {
-                  setFieldValue('invoiceNo', newPrefix ? `${newPrefix}` : '');
-                }
               }}
               className={`w-full rounded border p-2 text-sm bg-white dark:bg-boxdark font-bold outline-none text-black dark:text-white ${hasAttempted && errors.salesman ? 'border-red-500 bg-red-50/10' : 'border-stroke dark:border-strokedark focus:border-primary'}`}
             >

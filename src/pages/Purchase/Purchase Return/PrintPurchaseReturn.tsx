@@ -311,7 +311,7 @@ const PrintPurchaseReturn: React.FC = () => {
           <thead>
             <tr>
               <th className="w-10 p-2 border border-[#cbd5e1] text-center uppercase text-[11px] font-extrabold text-[#334155] bg-[#f1f5f9]">#</th>
-              <th className="p-2 border border-[#cbd5e1] text-left uppercase text-[11px] font-extrabold text-[#334155] bg-[#f1f5f9]">Product Description</th>
+              <th className="p-2 border border-[#cbd5e1] text-left uppercase text-[11px] font-extrabold text-[#334155] bg-[#f1f5f9]">Product Title</th>
               <th className="p-2 border border-[#cbd5e1] text-right uppercase text-[11px] font-extrabold text-[#334155] bg-[#f1f5f9]">Returned Quantity / Packing</th>
               <th className="p-2 border border-[#cbd5e1] text-right uppercase text-[11px] font-extrabold text-[#334155] bg-[#f1f5f9]">Unit Rate</th>
               <th className="p-2 border border-[#cbd5e1] text-right uppercase text-[11px] font-extrabold text-[#334155] bg-[#f1f5f9]">Total Credit</th>

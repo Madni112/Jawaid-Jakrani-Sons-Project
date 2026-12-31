@@ -17,7 +17,7 @@ interface SidebarProps {
 }
 
 const Sidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
-  const { getRoleBasedRoutes, logout, userEmail } = useAuth();
+  const { getRoleBasedRoutes, logout, userEmail, allowedModules } = useAuth();
   const { isRTL } = useLanguage();
   const roleRoutes = getRoleBasedRoutes();
   const location = useLocation();
@@ -47,6 +47,7 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
     customSidebarBg,
     masterPreset,
     isTheme2,
+    isLightSidebar,
     themeStyles,
   } = useSidebarTheme();
 
@@ -91,20 +92,22 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
             }`
       } ${
         sidebarOpen
-          ? `${isTheme2 ? 'w-56' : 'w-72.5'} translate-x-0 visible ${layoutMode === 'classic' ? `border-r ${themeStyles.border}` : ''}`
+          ? `${isTheme2 ? 'w-56' : 'w-64'} translate-x-0 visible ${layoutMode === 'classic' ? `border-r ${themeStyles.border}` : ''}`
           : `w-0 -translate-x-full min-[751px]:w-18 ${layoutMode === 'floating' ? 'min-[751px]:translate-x-0' : `min-[751px]:translate-x-0 min-[751px]:border-r ${themeStyles.border}`} max-[750px]:invisible`
       }`}
     >
-      {/* Brand Header */}
-      <SidebarBrandHeader
-        sidebarOpen={sidebarOpen}
-        setSidebarOpen={setSidebarOpen}
-        isTheme2={isTheme2}
-        sidebarThemeMode={sidebarThemeMode}
-        themeStyles={themeStyles}
-        brand={brand}
-        isRTL={isRTL}
-      />
+      {/* Brand Header (hidden in NHT Theme 3 since it moves to Navbar) */}
+      {(masterPreset as string) !== 'nht-3' && (typeof window === 'undefined' || (localStorage.getItem('nht_sidebar_design_mode') !== 'theme-3' && localStorage.getItem('nht_navbar_design_mode') !== 'theme-3')) && (
+        <SidebarBrandHeader
+          sidebarOpen={sidebarOpen}
+          setSidebarOpen={setSidebarOpen}
+          isTheme2={isTheme2}
+          sidebarThemeMode={isLightSidebar ? 'light' : sidebarThemeMode}
+          themeStyles={themeStyles}
+          brand={brand}
+          isRTL={isRTL}
+        />
+      )}
 
       {/* Floating Border Edge Toggle Tab */}
       {sidebarBehaviorMode !== 'closed' && !isTheme2 && (
@@ -137,12 +140,27 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
       {/* Navigation List */}
       <div className="flex-1 overflow-y-auto no-scrollbar py-3 px-3">
         <ul className="flex flex-col gap-1.5">
-          {roleRoutes.filter((item: any) => item && !item.hideFromSidebar).map((item: any, idx: number) => (
-            <SidebarItem
-              key={idx}
-              item={item}
-              pathname={pathname}
-              sidebarOpen={sidebarOpen}
+          {allowedModules === null ? (
+            Array.from({ length: 8 }).map((_, i) => (
+              <li key={`skel-${i}`} className="flex items-center gap-3 px-3 py-2.5 rounded-xl animate-pulse">
+                <div
+                  className={`w-4 h-4 rounded shrink-0 ${isLightSidebar ? 'bg-slate-200' : 'bg-white/15'}`}
+                />
+                {sidebarOpen && (
+                  <div
+                    className={`h-3 rounded flex-1 ${isLightSidebar ? 'bg-slate-200' : 'bg-white/15'}`}
+                    style={{ width: `${60 + (i % 3) * 15}%` }}
+                  />
+                )}
+              </li>
+            ))
+          ) : (
+            roleRoutes.filter((item: any) => item && !item.hideFromSidebar).map((item: any, idx: number) => (
+              <SidebarItem
+                key={idx}
+                item={item}
+                pathname={pathname}
+                sidebarOpen={sidebarOpen}
               setSidebarOpen={setSidebarOpen}
               isMobile={isMobile}
               hideModal={hideModal}
@@ -156,7 +174,8 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
               masterPreset={masterPreset}
               isTheme2={isTheme2}
             />
-          ))}
+          ))
+          )}
 
           {/* Settings Button */}
           <li className="w-full mt-2">

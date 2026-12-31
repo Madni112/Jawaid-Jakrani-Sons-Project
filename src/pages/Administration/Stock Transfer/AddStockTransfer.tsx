@@ -300,7 +300,7 @@ const AddStockTransfer = () => {
                   <thead>
                     <tr className="bg-gray-100 dark:bg-meta-4 font-bold text-black dark:text-white text-xs uppercase border-b border-stroke dark:border-strokedark">
                       <th className="p-2 border border-stroke dark:border-strokedark w-12">S#</th>
-                      <th className="p-2 border border-stroke dark:border-strokedark text-left">Product (Name / Code)</th>
+                      <th className="p-2 border border-stroke dark:border-strokedark text-left">Product Title / Code</th>
                       <th className="p-2 border border-stroke dark:border-strokedark w-36">Live Available WH Bal</th>
                       <th className="p-2 border border-stroke dark:border-strokedark w-28">UOM</th>
                       <th className="p-2 border border-stroke dark:border-strokedark w-32">Transfer Qty</th>

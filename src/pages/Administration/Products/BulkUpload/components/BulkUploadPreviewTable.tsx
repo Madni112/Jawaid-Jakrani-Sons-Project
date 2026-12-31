@@ -55,7 +55,7 @@ export const BulkUploadPreviewTable: React.FC<BulkUploadPreviewTableProps> = ({
               <th className="p-3 w-14">Row #</th>
               <th className="p-3">Status & Reason</th>
               <th className="p-3">Code / SKU</th>
-              <th className="p-3">Description / Name</th>
+              <th className="p-3">Product Title</th>
               <th className="p-3">Brand</th>
               <th className="p-3">Parent / Sub / Category</th>
               {activeTab === 'TILES' && (

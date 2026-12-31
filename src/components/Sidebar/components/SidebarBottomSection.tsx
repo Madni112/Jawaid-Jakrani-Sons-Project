@@ -28,13 +28,13 @@ export const SidebarBottomSection: React.FC<SidebarBottomSectionProps> = ({
 
   if (sidebarOpen) {
     return (
-      <div className="shrink-0 border-t border-white/10 px-3.5 py-3 flex items-center justify-between bg-black/25">
+      <div className="shrink-0 border-t border-slate-200 dark:border-white/10 px-3.5 py-3 flex items-center justify-between bg-slate-50 dark:bg-black/25">
         <div className="flex flex-col min-w-0 pr-2">
-          <span className="text-[12px] font-bold text-white truncate leading-tight tracking-wide">
+          <span className="text-[12px] font-bold text-slate-900 dark:text-white truncate leading-tight tracking-wide">
             {userEmail ? userEmail.split('@')[0].toUpperCase() : 'MUHAMMAD SAAD'}
           </span>
-          <span className="text-[9px] text-neutral-400 truncate uppercase tracking-wider font-semibold mt-0.5">
-            {brand.fullName || 'Jawaid Jakwani & Sons'}
+          <span className="text-[9px] text-slate-500 dark:text-neutral-400 truncate uppercase tracking-wider font-semibold mt-0.5">
+            {brand.fullName || 'AL REHMAN BEDDING STORE'}
           </span>
         </div>
         <div className="flex items-center gap-1 shrink-0">

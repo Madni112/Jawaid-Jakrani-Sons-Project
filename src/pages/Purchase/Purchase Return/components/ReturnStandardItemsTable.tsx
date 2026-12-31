@@ -65,7 +65,7 @@ export const ReturnStandardItemsTable: React.FC<ReturnStandardItemsTableProps> =
                     <tr className="bg-gray-2 text-left dark:bg-meta-4 text-xs font-bold uppercase tracking-wider text-black dark:text-white border-b border-stroke dark:border-strokedark">
                       <th className="p-2 w-10 text-center">S#</th>
                       <th className="p-2 w-36">Code (Search)</th>
-                      <th className="p-2 min-w-[200px]">Product Description</th>
+                      <th className="p-2 min-w-[200px]">Product Title</th>
                       <th className="p-2 w-36">Destination Warehouse</th>
                       <th className="p-2 min-w-[300px] text-center">Quantity (UOM)</th>
                       <th className="p-2 w-28 text-right">Cost Price (PKR)</th>
@@ -290,7 +290,7 @@ export const ReturnStandardItemsTable: React.FC<ReturnStandardItemsTableProps> =
                                       setHighlightedProdNameIndex(0);
 
                                       }}
-                                    placeholder="Search Description..."
+                                    placeholder="Search Product Title..."
                                     className="w-full bg-white dark:bg-boxdark font-bold border border-stroke dark:border-strokedark rounded p-1.5 outline-none text-xs text-black dark:text-white focus:border-primary shadow-xs"
                                   />
                                 {matchedProduct && (

@@ -518,7 +518,7 @@ const PrintInvoice = () => {
               <tr className="bg-slate-900 text-white text-[10px] font-black uppercase tracking-wider">
                 <th className="py-2.5 px-2 w-[4%] text-center">S#</th>
                 <th className="py-2.5 px-2 w-[14%] font-mono">SKU</th>
-                <th className="py-2.5 px-2 w-[28%]">Item Description</th>
+                <th className="py-2.5 px-2 w-[28%]">Product Title</th>
                 <th className="py-2.5 px-2 text-center w-[18%]">Quantity</th>
                 <th className="py-2.5 px-2 text-right w-[14%]">Unit Rate</th>
                 {computedTotalDiscount > 0 && (
@@ -594,7 +594,7 @@ const PrintInvoice = () => {
                 <tr className="bg-rose-100/60 text-rose-900 text-[10px] font-black uppercase tracking-wider">
                   <th className="py-2 px-2 w-[4%] text-center">S#</th>
                   <th className="py-2 px-2 w-[14%] font-mono">SKU</th>
-                  <th className="py-2 px-2 w-[34%]">Returned Item Description</th>
+                  <th className="py-2 px-2 w-[34%]">Returned Product Title</th>
                   <th className="py-2 px-2 w-[18%]">Warehouse Zone</th>
                   <th className="py-2 px-2 text-center w-[12%]">Return Qty</th>
                   <th className="py-2 px-2 text-right w-[14%]">Return Rate</th>

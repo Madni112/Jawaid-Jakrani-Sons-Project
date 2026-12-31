@@ -196,7 +196,7 @@ export const getProductInitialValues = (editData: any, isEditMode: boolean): Pro
 };
 
 export const productValidationSchema = Yup.object().shape({
-  productName: Yup.string().required('Description is required'),
+  productName: Yup.string().required('Product Title is required'),
   category: Yup.string().required('Category is required'),
   purchasePrice: Yup.number().typeError('Must be a number').min(0).required('Required'),
   retailPrice: Yup.number().typeError('Must be a number').min(0).required('Required'),

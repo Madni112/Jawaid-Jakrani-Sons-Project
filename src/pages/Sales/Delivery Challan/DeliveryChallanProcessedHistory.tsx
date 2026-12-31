@@ -335,7 +335,7 @@ const DeliveryChallanProcessedHistory: React.FC<DeliveryChallanProcessedHistoryP
             <thead className="sticky top-0 bg-slate-100 dark:bg-meta-4 z-10">
               <tr className="text-[10px] font-black uppercase tracking-wider border-b border-stroke text-slate-700 dark:text-white">
                 <th className="py-2.5 px-3 w-10 text-center">S#</th>
-                <th className="py-2.5 px-3">Item Description</th>
+                <th className="py-2.5 px-3">Product Title</th>
                 <th className="py-2.5 px-3 text-center">Ordered Qty</th>
                 <th className="py-2.5 px-3 text-center text-emerald-600 dark:text-emerald-400 min-w-[120px]">Dispatched Qty</th>
                 <th className="py-2.5 px-3 text-center text-amber-600 dark:text-amber-400 min-w-[120px]">Remaining Hold</th>
@@ -511,7 +511,7 @@ const DeliveryChallanProcessedHistory: React.FC<DeliveryChallanProcessedHistoryP
               <thead className="sticky top-0 bg-slate-100 dark:bg-meta-4 z-10">
                 <tr className="text-[10px] font-black uppercase tracking-wider border-b border-stroke text-slate-700 dark:text-white">
                   <th className="py-2.5 px-4 w-12 text-center">S#</th>
-                  <th className="py-2.5 px-4">Item Description</th>
+                  <th className="py-2.5 px-4">Product Title</th>
                   <th className="py-2.5 px-4 text-center">Quantity</th>
                   <th className="py-2.5 px-4 text-center">Rate (PKR)</th>
                   <th className="py-2.5 px-4 text-right pr-4">Total Value</th>

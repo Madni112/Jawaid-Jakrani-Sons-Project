@@ -52,7 +52,7 @@ export const QuotationStandardSection: React.FC<QuotationStandardSectionProps> =
           <thead>
             <tr className="bg-gray-100 dark:bg-meta-4/40 text-gray-700 dark:text-gray-300 font-bold">
               <th className="p-2.5 w-10 text-center">#</th>
-              <th className="p-2.5 min-w-[260px]">Product Code / Description</th>
+              <th className="p-2.5 min-w-[260px]">Product Title / Code</th>
               <th className="p-2.5 min-w-[90px] text-center">UOM</th>
               <th className="p-2.5 min-w-[140px] text-center">Quantity</th>
               <th className="p-2.5 min-w-[130px] text-right">Rate (PKR)</th>
@@ -125,7 +125,7 @@ export const QuotationStandardSection: React.FC<QuotationStandardSectionProps> =
                             setActiveProdIndex(null);
                           }
                         }}
-                        placeholder="Search by code or product description..."
+                        placeholder="Search by code or product title..."
                         className="w-full text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-stroke dark:border-strokedark bg-white dark:bg-boxdark text-black dark:text-white focus:border-emerald-500 focus:outline-hidden"
                       />
 

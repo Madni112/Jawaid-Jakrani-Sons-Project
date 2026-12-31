@@ -89,8 +89,9 @@ export const Theme2FlyoutItem: React.FC<Theme2FlyoutItemProps> = ({
         className={`flex items-center justify-between rounded-lg px-3 py-2 text-[13px] font-medium transition-all duration-150 ${
           isHovered || isSubActive
             ? 'text-white shadow-xs font-semibold'
-            : 'text-neutral-300 hover:bg-white/10 hover:text-white'
+            : 'text-slate-700 dark:text-neutral-300 hover:bg-slate-100 dark:hover:bg-white/10 hover:text-slate-900 dark:hover:text-white'
         }`}
+
         style={{
           backgroundColor: isHovered || isSubActive
             ? 'var(--color-primary, #800020)'
@@ -114,7 +115,7 @@ export const Theme2FlyoutItem: React.FC<Theme2FlyoutItemProps> = ({
         >
           {/* Invisible safe bridge covering the gap seamlessly */}
           <div className="absolute top-0 -left-2 w-3 h-full bg-transparent pointer-events-auto" />
-          <div className="rounded-xl border border-[#2D2D2D] bg-[#161618] text-slate-100 shadow-2xl ring-1 ring-white/5 p-1.5 max-h-[calc(100vh-32px)] overflow-y-auto">
+          <div className="rounded-xl border border-slate-200 dark:border-[#2D2D2D] bg-white dark:bg-[#161618] text-slate-800 dark:text-slate-100 shadow-2xl ring-1 ring-black/5 dark:ring-white/5 p-1.5 max-h-[calc(100vh-32px)] overflow-y-auto">
             <ul className="flex flex-col gap-0.5">
               {child.children.map((grandChild: any, gIdx: number) => {
                 const gDest = (grandChild.path && getTenantPath ? getTenantPath(grandChild.path) : grandChild.path) || '#';
@@ -135,8 +136,9 @@ export const Theme2FlyoutItem: React.FC<Theme2FlyoutItemProps> = ({
                       className={`flex items-center rounded-lg px-3 py-1.5 text-[12.5px] font-normal transition-all duration-150 ${
                         isGActive
                           ? 'text-white font-semibold shadow-xs'
-                          : 'text-neutral-300 hover:bg-white/10 hover:text-white'
+                          : 'text-slate-700 dark:text-neutral-300 hover:bg-slate-100 dark:hover:bg-white/10 hover:text-slate-900 dark:hover:text-white'
                       }`}
+              
                       style={{
                         backgroundColor: isGActive ? 'var(--color-primary, #800020)' : undefined,
                       }}

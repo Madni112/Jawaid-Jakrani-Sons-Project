@@ -370,7 +370,7 @@ const AddDeliveryChallan = () => {
                                 <input name={`items.${index}.poNoSub`} onChange={handleChange} value={item.poNoSub} className="w-full p-1 border border-stroke dark:border-strokedark dark:text-white text-black rounded-xs text-center bg-transparent" placeholder="P.O #" />
                               </td>
                               <td className="p-1 border-r border-stroke dark:border-strokedark text-left">
-                                <input name={`items.${index}.pDescription`} onChange={handleChange} value={item.pDescription} className="w-full p-1 font-bold border border-stroke dark:border-strokedark dark:text-white text-black rounded-xs bg-transparent" placeholder="Enter Product Description" required />
+                                <input name={`items.${index}.pDescription`} onChange={handleChange} value={item.pDescription} className="w-full p-1 font-bold border border-stroke dark:border-strokedark dark:text-white text-black rounded-xs bg-transparent" placeholder="Enter Product Title" required />
                               </td>
                               <td className="p-1 border-r border-stroke dark:border-strokedark font-mono text-xs">
                                 <input name={`items.${index}.location`} onChange={handleChange} value={item.location} className="w-full p-1 border border-stroke dark:border-strokedark dark:text-white text-black rounded-xs text-center bg-transparent" placeholder="Warehouse" />

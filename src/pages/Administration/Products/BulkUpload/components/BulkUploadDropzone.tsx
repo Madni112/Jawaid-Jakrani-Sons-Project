@@ -65,7 +65,7 @@ export const BulkUploadDropzone: React.FC<BulkUploadDropzoneProps> = ({
           {activeTab === 'TILES' ? (
             [
               'Code',
-              'Description',
+              'Product Title',
               'Brand',
               'Parent Category',
               'Sub Category',
@@ -87,7 +87,7 @@ export const BulkUploadDropzone: React.FC<BulkUploadDropzoneProps> = ({
               </span>
             ))
           ) : (
-            ['CODE', 'DESCRIPTION', 'PARENT CATEGORY', 'SUB CATEGORY', 'CATEGORY', 'BRAND', 'PURCHASE PRICE', 'SALES PRICE', 'UOM', 'MINIMUM'].map((col) => (
+            ['CODE', 'PRODUCT TITLE', 'PARENT CATEGORY', 'SUB CATEGORY', 'CATEGORY', 'BRAND', 'PURCHASE PRICE', 'SALES PRICE', 'UOM', 'MINIMUM'].map((col) => (
               <span
                 key={col}
                 className="bg-white dark:bg-boxdark border border-stroke dark:border-strokedark px-2.5 py-1 rounded-lg font-mono font-semibold text-slate-700 dark:text-slate-300"
@@ -105,7 +105,7 @@ export const BulkUploadDropzone: React.FC<BulkUploadDropzoneProps> = ({
           <ul className={`list-disc list-inside space-y-0.5 text-[10px] text-slate-600 dark:text-slate-300 ${isRTL ? 'pr-1' : 'pl-1'}`}>
             <li>{isRTL ? <>اگر آپ غلطی سے <strong>ٹائل فائل</strong> دوسرے ٹیب میں اپلوڈ کریں گے تو سسٹم خودکار طور پر درست ٹیب پر بھیج دے گا۔</> : <>If you mistakenly upload a <strong>Tile file</strong> in the Other Products tab, it will automatically redirect to the <strong>Tile Products</strong> tab.</>}</li>
             <li>{isRTL ? <>اگر فائل میں <strong>ٹائلز اور دیگر پروڈکٹس دونوں</strong> ہوں تو دونوں خودکار طور پر الگ الگ ہو جائیں گی۔</> : <>If a file contains <strong>both tiles and other products</strong> (e.g. 5 others & 5 tiles), it automatically places each in its respective tab!</>}</li>
-            <li>{isRTL ? <>ڈپلیکیٹ پروٹیکشن: ڈپلیکیٹ تب متحرک ہوتا ہے جب <strong>کوڈ اور نام دونوں ایک جیسے ہوں</strong>۔</> : <>2-Layer Duplicate Protection: Duplicate is triggered only if <strong>both Code AND Description match</strong>.</>}</li>
+            <li>{isRTL ? <>ڈپلیکیٹ پروٹیکشن: ڈپلیکیٹ تب متحرک ہوتا ہے جب <strong>کوڈ اور پروڈکٹ ٹائٹل دونوں ایک جیسے ہوں</strong>۔</> : <>2-Layer Duplicate Protection: Duplicate is triggered only if <strong>both Code AND Product Title match</strong>.</>}</li>
           </ul>
         </div>
 

@@ -237,7 +237,7 @@ export const printDeliveryChallanSlip = (challan: any, productsMaster: any[] = [
           <thead>
             <tr>
               <th style="width: 40px;">#</th>
-              <th style="text-align: left;">Product Description</th>
+              <th style="text-align: left;">Product Title</th>
               <th style="text-align: right;">Total Ordered / Packing</th>
               <th style="text-align: center;">Dispatched Qty</th>
               <th style="text-align: center;">Hold / Remaining</th>
