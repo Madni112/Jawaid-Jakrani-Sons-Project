@@ -462,6 +462,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       isMasterDeveloper ||
       role === 'Super Admin' ||
       (role && role.toLowerCase().includes('admin')) ||
+      !currentAllowed ||
+      currentAllowed.length === 0 ||
       (currentAllowed && currentAllowed.map(m => String(m).toLowerCase()).includes('all'))
     ) {
       return routes;
