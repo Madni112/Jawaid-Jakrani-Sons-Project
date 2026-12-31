@@ -39,7 +39,7 @@ export const PRESET_THEME_COLORS: ThemeColor[] = [
   { name: 'Pitch Black', hex: '#000000' },
 ];
 
-export const DEFAULT_THEME_COLOR = '#2563EB'; // Cobalt / Electric Blue for Modern SaaS look
+export const DEFAULT_THEME_COLOR = '#4F46E5'; // Royal Indigo for Al Rehman Bedding Store
 
 export type SidebarThemeMode = 'light' | 'dark' | 'navy' | 'emerald' | 'charcoal';
 
@@ -152,17 +152,16 @@ export const CURATED_THEME_SUITES: CuratedThemeSuite[] = [
 ];
 
 export function getSidebarThemeMode(): SidebarThemeMode {
-  if (typeof window === 'undefined') return 'dark';
+  if (typeof window === 'undefined') return 'light';
   const customBg = localStorage.getItem('jakwani_sidebar_custom_bg');
   if (customBg) {
-    const lower = customBg.toLowerCase().trim();
-    return (lower === '#ffffff' || lower === '#fff' || lower === 'white') ? 'light' : 'dark';
+    return isBackgroundLight(customBg) ? 'light' : 'dark';
   }
   const stored = localStorage.getItem('jakwani_sidebar_theme_mode') || localStorage.getItem('uzair_jibran_sidebar_theme_mode');
   if (stored && ['light', 'dark', 'navy', 'emerald', 'charcoal'].includes(stored)) {
     return stored as SidebarThemeMode;
   }
-  return 'dark';
+  return getMasterThemePreset() === 'nht-3' ? 'light' : 'dark';
 }
 
 export function setSidebarThemeMode(mode: SidebarThemeMode) {
@@ -257,8 +256,8 @@ export function setSidebarBehaviorMode(mode: SidebarBehaviorMode) {
 export type SidebarLayoutMode = 'floating' | 'classic';
 
 export function getSidebarLayoutMode(): SidebarLayoutMode {
-  if (typeof window === 'undefined') return 'floating';
-  return (localStorage.getItem('uzair_jibran_sidebar_layout_mode') as SidebarLayoutMode) || 'floating';
+  if (typeof window === 'undefined') return 'classic';
+  return (localStorage.getItem('uzair_jibran_sidebar_layout_mode') as SidebarLayoutMode) || 'classic';
 }
 
 export function setSidebarLayoutMode(mode: SidebarLayoutMode) {
@@ -270,25 +269,30 @@ export function setSidebarLayoutMode(mode: SidebarLayoutMode) {
 
 export type NavbarLayoutMode = 'sticky' | 'normal';
 
-export type MasterThemePreset = 'nht-1' | 'nht-2' | 'custom';
+export type MasterThemePreset = 'nht-1' | 'nht-2' | 'nht-3' | 'custom';
 
 export function getMasterThemePreset(): MasterThemePreset {
-  if (typeof window === 'undefined') return 'nht-1';
+  if (typeof window === 'undefined') return 'nht-3';
   const saved = localStorage.getItem('jakwani_master_theme_preset') as MasterThemePreset;
-  if (saved === 'nht-1' || saved === 'nht-2' || saved === 'custom') return saved;
-  const sLayout = getSidebarLayoutMode();
-  const nLayout = getNavbarLayoutMode();
+  if (saved === 'nht-1' || saved === 'nht-2' || saved === 'nht-3' || saved === 'custom') return saved;
+
+  const hasSavedLayout = Boolean(localStorage.getItem('uzair_jibran_sidebar_layout_mode'));
   const accent = (localStorage.getItem('uzair_jibran_accent_color') || '').toUpperCase();
   const customBg = localStorage.getItem('jakwani_sidebar_custom_bg') || '';
-  const sTheme = getSidebarThemeMode();
+  const storedTheme = localStorage.getItem('jakwani_sidebar_theme_mode') || localStorage.getItem('uzair_jibran_sidebar_theme_mode') || '';
 
-  if (sLayout === 'classic' && (accent === '#800020' || sTheme === 'charcoal' || customBg === '#1A1A1A')) {
+  if (!hasSavedLayout && !accent && !customBg && !storedTheme) {
+    return 'nht-3';
+  }
+
+  const sLayout = getSidebarLayoutMode();
+  if (sLayout === 'classic' && (accent === '#800020' || storedTheme === 'charcoal' || customBg === '#1A1A1A')) {
     return 'nht-2';
   }
-  if (sLayout === 'floating' && (accent === '#06B6D4' || !customBg)) {
+  if (sLayout === 'floating' && (accent === '#4F46E5' || !customBg)) {
     return 'nht-1';
   }
-  return 'custom';
+  return 'nht-3';
 }
 
 export function setMasterThemePreset(preset: MasterThemePreset) {
@@ -362,7 +366,7 @@ export function setNavbarLayoutMode(mode: NavbarLayoutMode) {
 // COMPONENT DESIGN & ARCHITECTURE PRESETS (Theme 1 vs Theme 2 Modularity)
 // ─────────────────────────────────────────────────────────────────────────────
 
-export type ComponentDesignMode = 'auto' | 'theme-1' | 'theme-2';
+export type ComponentDesignMode = 'auto' | 'theme-1' | 'theme-2' | 'theme-3';
 export type FooterLayoutMode = 'floating' | 'classic';
 
 export function getFooterLayoutMode(): FooterLayoutMode {
@@ -382,7 +386,7 @@ export function setFooterLayoutMode(mode: FooterLayoutMode) {
 export function getFooterDesignMode(): ComponentDesignMode {
   if (typeof window === 'undefined') return 'auto';
   const saved = localStorage.getItem('nht_footer_design_mode') as ComponentDesignMode;
-  if (saved === 'theme-1' || saved === 'theme-2' || saved === 'auto') return saved;
+  if (saved === 'theme-1' || saved === 'theme-2' || saved === 'theme-3' || saved === 'auto') return saved;
   return 'auto';
 }
 
@@ -393,17 +397,19 @@ export function setFooterDesignMode(mode: ComponentDesignMode) {
   }
 }
 
-export function getEffectiveFooterDesign(): 'theme-1' | 'theme-2' {
+export function getEffectiveFooterDesign(): 'theme-1' | 'theme-2' | 'theme-3' {
   const mode = getFooterDesignMode();
   if (mode === 'theme-1') return 'theme-1';
   if (mode === 'theme-2') return 'theme-2';
+  if (mode === 'theme-3') return 'theme-3';
+  if (getMasterThemePreset() === 'nht-3') return 'theme-3';
   return isNHTTheme2Active() ? 'theme-2' : 'theme-1';
 }
 
 export function getSidebarDesignMode(): ComponentDesignMode {
   if (typeof window === 'undefined') return 'auto';
   const saved = localStorage.getItem('nht_sidebar_design_mode') as ComponentDesignMode;
-  if (saved === 'theme-1' || saved === 'theme-2' || saved === 'auto') return saved;
+  if (saved === 'theme-1' || saved === 'theme-2' || saved === 'theme-3' || saved === 'auto') return saved;
   return 'auto';
 }
 
@@ -414,17 +420,19 @@ export function setSidebarDesignMode(mode: ComponentDesignMode) {
   }
 }
 
-export function getEffectiveSidebarDesign(): 'theme-1' | 'theme-2' {
+export function getEffectiveSidebarDesign(): 'theme-1' | 'theme-2' | 'theme-3' {
   const mode = getSidebarDesignMode();
   if (mode === 'theme-1') return 'theme-1';
   if (mode === 'theme-2') return 'theme-2';
+  if (mode === 'theme-3') return 'theme-3';
+  if (getMasterThemePreset() === 'nht-3') return 'theme-3';
   return isNHTTheme2Active() ? 'theme-2' : 'theme-1';
 }
 
 export function getNavbarDesignMode(): ComponentDesignMode {
   if (typeof window === 'undefined') return 'auto';
   const saved = localStorage.getItem('nht_navbar_design_mode') as ComponentDesignMode;
-  if (saved === 'theme-1' || saved === 'theme-2' || saved === 'auto') return saved;
+  if (saved === 'theme-1' || saved === 'theme-2' || saved === 'theme-3' || saved === 'auto') return saved;
   return 'auto';
 }
 
@@ -435,10 +443,12 @@ export function setNavbarDesignMode(mode: ComponentDesignMode) {
   }
 }
 
-export function getEffectiveNavbarDesign(): 'theme-1' | 'theme-2' {
+export function getEffectiveNavbarDesign(): 'theme-1' | 'theme-2' | 'theme-3' {
   const mode = getNavbarDesignMode();
   if (mode === 'theme-1') return 'theme-1';
   if (mode === 'theme-2') return 'theme-2';
+  if (mode === 'theme-3') return 'theme-3';
+  if (getMasterThemePreset() === 'nht-3') return 'theme-3';
   return isNHTTheme2Active() ? 'theme-2' : 'theme-1';
 }
 
