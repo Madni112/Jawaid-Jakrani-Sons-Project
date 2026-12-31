@@ -301,12 +301,6 @@ export const adminRoutes = [
     icon: MdReceipt,
     children: [
       {
-        label: 'Quotations',
-        icon: MdRequestPage,
-        path: '/crm/quotations',
-        component: <QuotationList />
-      },
-      {
         label: 'Invoice',
         icon: MdReceipt,
         path: '/Sales/Invoice/List',
@@ -342,6 +336,24 @@ export const adminRoutes = [
         component: <SalesmanHistory />,
         icon: MdPeople,
       }
+    ],
+  },
+  {
+    label: 'CRM',
+    icon: MdPeople,
+    children: [
+      {
+        label: 'Quotations',
+        path: '/crm/quotations',
+        component: <QuotationList />,
+        icon: MdRequestPage,
+      },
+      {
+        label: 'Follow-ups',
+        path: '/crm/follow-ups',
+        component: <FollowUps />,
+        icon: MdPeople,
+      },
     ],
   },
   {
