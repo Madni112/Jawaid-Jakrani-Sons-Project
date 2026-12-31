@@ -169,7 +169,7 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
               getTenantPath={getTenantPath}
               sidebarColor={currentSidebarColor}
               layoutMode={layoutMode}
-              sidebarThemeMode={sidebarThemeMode}
+              sidebarThemeMode={isLightSidebar ? 'light' : sidebarThemeMode}
               sidebarBehaviorMode={sidebarBehaviorMode}
               masterPreset={masterPreset}
               isTheme2={isTheme2}
