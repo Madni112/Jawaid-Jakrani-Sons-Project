@@ -323,18 +323,6 @@ export const adminRoutes = [
         icon: MdEdit,
         path: '/Sales/Sales-Return-Receipt/List',
         component: <SaleReturnReceiptList />
-      },
-      {
-        label: 'Customers',
-        path: '/Sales/Customers/List',
-        component: <CustomerHistory />,
-        icon: MdPeople,
-      },
-      {
-        label: 'Salesman',
-        path: '/Sales/Salesman/List',
-        component: <SalesmanHistory />,
-        icon: MdPeople,
       }
     ],
   },
@@ -352,6 +340,18 @@ export const adminRoutes = [
         label: 'Follow-ups',
         path: '/crm/follow-ups',
         component: <FollowUps />,
+        icon: MdPeople,
+      },
+      {
+        label: 'Customers',
+        path: '/Sales/Customers/List',
+        component: <CustomerHistory />,
+        icon: MdPeople,
+      },
+      {
+        label: 'Salesman',
+        path: '/Sales/Salesman/List',
+        component: <SalesmanHistory />,
         icon: MdPeople,
       },
     ],
