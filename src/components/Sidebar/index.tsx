@@ -190,7 +190,7 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
                 pathname === getTenantPath('/settings') || pathname === '/settings' ? 'font-bold shadow-xs' : ''
               } ${sidebarOpen ? 'px-3.5 justify-start' : 'justify-center mx-auto w-10 h-10 px-0'}`}
               style={{
-                color: currentSidebarColor,
+                color: isLightSidebar ? '#1E293B' : currentSidebarColor,
                 backgroundColor: pathname === getTenantPath('/settings') || pathname === '/settings' ? `${currentSidebarColor}20` : undefined,
               }}
               title={!sidebarOpen ? (isRTL ? 'سیٹنگز' : 'Settings') : undefined}
